@@ -5,6 +5,7 @@ import android.app.role.RoleManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
@@ -26,6 +27,19 @@ fun Activity.openDefaultLauncherSettings() {
         add(Intent(Settings.ACTION_SETTINGS))
     }
     startFirstThatOpens(candidates)
+}
+
+/** Whether this app currently holds the default Home (launcher) role. */
+fun Context.isDefaultLauncher(): Boolean {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        val held = runCatching {
+            getSystemService(RoleManager::class.java)?.isRoleHeld(RoleManager.ROLE_HOME)
+        }.getOrNull()
+        if (held != null) return held
+    }
+    val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+    val resolved = packageManager.resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY)
+    return resolved?.activityInfo?.packageName == packageName
 }
 
 /** Whether the OS has been told to leave this app alone. Drives the settings row's subtitle. */

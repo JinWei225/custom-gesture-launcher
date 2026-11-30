@@ -166,7 +166,7 @@ class SettingsHubActivity : SlidePanelActivity() {
         // and whatever is between.
         findViewById<View>(R.id.tourReplayRow).setOnClickListener {
             Prefs.clearHintsSeen(this)
-            startActivity(Intent(this, MainActivity::class.java))
+            startActivity(MainActivity.homeIntent(this))
         }
 
         findViewById<View>(R.id.defaultLauncherRow).setOnClickListener {

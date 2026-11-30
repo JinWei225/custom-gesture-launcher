@@ -27,6 +27,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
@@ -64,6 +65,7 @@ import dev.neffly.gesturelauncher.onboarding.TourBalloon
 import dev.neffly.gesturelauncher.onboarding.TourCard
 import dev.neffly.gesturelauncher.settings.GestureActionChooserActivity
 import dev.neffly.gesturelauncher.settings.PieAppsActivity
+import dev.neffly.gesturelauncher.settings.isDefaultLauncher
 import dev.neffly.gesturelauncher.ui.BaseActivity
 import dev.neffly.gesturelauncher.ui.DockStrip
 import dev.neffly.gesturelauncher.ui.FontEngine
@@ -94,9 +96,10 @@ import kotlinx.coroutines.withContext
  * a swipe anywhere turns them, and on the home page a horizontal swipe is a stroke, so the pager
  * takes no touch there. The dock is rendered independently of the recognizer.
  */
-class MainActivity : BaseActivity() {
+open class MainActivity : BaseActivity() {
 
     private lateinit var pager: ViewPager2
+    private lateinit var sidePageBack: OnBackPressedCallback
     private lateinit var dock: View
     private lateinit var dockStrip: PageDotsView
     private lateinit var searchButton: ImageButton
@@ -198,6 +201,8 @@ class MainActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         createdWith = intent
 
+        if (handOffToHomeIfDefault()) return
+
         // Safety net: after repeated crashes, don't render the gesture canvas at all.
         if (Prefs.shouldEnterSafeMode(this)) {
             // Onto the safe-mode screen already in this task, if there is one: every Home press
@@ -214,9 +219,12 @@ class MainActivity : BaseActivity() {
         setContentView(R.layout.activity_main)
 
         // A launcher home screen stays put on Back — but a side page goes back to home first.
-        // Registered via the dispatcher (not an onBackPressed override) so predictive back on
-        // Android 14+ sees it too.
-        onBackPressedDispatcher.addCallback(this) {
+        // Opened from the app icon this is an ordinary app, and Back on the home page leaves it,
+        // so there the callback stands only while a side page shows (see onPageSelected) and the
+        // system's own Back, predictive animation included, handles the home page. Registered
+        // via the dispatcher (not an onBackPressed override) so predictive back on Android 14+
+        // sees it too.
+        sidePageBack = onBackPressedDispatcher.addCallback(this, enabled = this is HomeActivity) {
             if (pager.currentItem != pageHome) pager.setCurrentItem(pageHome, true)
         }
 
@@ -381,6 +389,7 @@ class MainActivity : BaseActivity() {
             }
 
             override fun onPageSelected(position: Int) {
+                sidePageBack.isEnabled = this@MainActivity is HomeActivity || position != pageHome
                 showDock(position, animate = true)
                 if (position != pageNotes) hideKeyboard()
             }
@@ -518,8 +527,21 @@ class MainActivity : BaseActivity() {
         if (hasFocus) clearFrozenTapFeedback()
     }
 
+    /**
+     * When opened through the app icon ([MainActivity]) while this app is already the default
+     * launcher, hand off to [HomeActivity] in the system HOME task and drop this standard task
+     * from recents so the user doesn't end up with two live copies of the home screen.
+     */
+    private fun handOffToHomeIfDefault(): Boolean {
+        if (this is HomeActivity || !isDefaultLauncher()) return false
+        startActivity(homeIntent(this))
+        finishAndRemoveTask()
+        return true
+    }
+
     override fun onResume() {
         super.onResume()
+        if (handOffToHomeIfDefault()) return
         // The pages are switched on and off in settings, over this screen. Rebuilding is rare
         // enough that recreating is simpler than adding and removing pages in place.
         if (Prefs.widgetsPage(this) != builtWithWidgets || Prefs.notesPage(this) != builtWithNotes) {
@@ -530,6 +552,7 @@ class MainActivity : BaseActivity() {
         placeSearch()
         applyLaunchStyle()
         refreshEvents()
+        widgetPage?.refresh()
         notesPage?.refresh()
         tour.onResume()
         // Start (or restart) the "healthy" heartbeat.
@@ -871,6 +894,20 @@ class MainActivity : BaseActivity() {
     }
 
     companion object {
+        /**
+         * Returns to whichever entry point owns the current session: the system HOME task
+         * ([HomeActivity]) when this app is the default launcher, or the app-icon task
+         * ([MainActivity]) otherwise.
+         */
+        fun homeIntent(context: Context): Intent =
+            if (context.isDefaultLauncher()) {
+                Intent(Intent.ACTION_MAIN)
+                    .addCategory(Intent.CATEGORY_HOME)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            } else {
+                Intent(context, MainActivity::class.java)
+            }
+
         private const val DOCK_FADE_MS = 180L
         /** Between the dock and the navigation bar (or the gesture strip). */
         private const val DOCK_GAP_DP = 24

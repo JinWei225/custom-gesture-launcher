@@ -61,6 +61,29 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.GestureLauncher">
 
+        <!-- App-icon entry point: opened from another launcher when this app isn't the default
+             home screen. Uses its own taskAffinity, separate from HomeActivity's HOME task, so
+             Android always launches it into a standard app task instead of reusing a stale HOME
+             task left behind after switching default launchers (which stalls HyperOS 4's
+             pre-startup transition on a white overlay until its 5s timeout). Keeps the
+             .MainActivity class name so existing home-screen icons on other launchers survive
+             app updates. -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="${applicationId}.app"
+            android:clearTaskOnLaunch="true"
+            android:stateNotNeeded="true"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize"
+            android:windowSoftInputMode="adjustNothing"
+            android:theme="@style/Theme.GestureLauncher.Home">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
         <!-- Home screen: registers as a HOME launcher, shows the system wallpaper.
 
              uiMode is deliberately absent from configChanges below. Everything else in that
@@ -71,7 +94,7 @@
              AppCompatDelegate.setDefaultNightMode drives, leaving the launcher stuck on a
              stale theme until it was killed. -->
         <activity
-            android:name=".MainActivity"
+            android:name=".HomeActivity"
             android:exported="true"
             android:launchMode="singleTask"
             android:clearTaskOnLaunch="true"
@@ -83,7 +106,6 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
 

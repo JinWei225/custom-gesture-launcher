@@ -164,6 +164,17 @@ class WidgetPage(private val activity: AppCompatActivity, page: View) {
 
     fun onStop() = host.stopListening()
 
+    /** Picks up widget changes saved from the other home-screen entry point (app icon vs HOME). */
+    fun refresh() {
+        val stored = WidgetStore.load(activity)
+        if (stored == entries) return
+        entries.clear()
+        entries += stored
+        column.removeAllViews()
+        showAll()
+        if (editing) setEditing(true)
+    }
+
     /** Returns true when the result was a widget configuration screen's, see [REQUEST_CONFIGURE]. */
     fun onActivityResult(requestCode: Int, resultCode: Int): Boolean {
         if (requestCode != REQUEST_CONFIGURE) return false

@@ -33,7 +33,7 @@ class SafeModeActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.resetButton).setOnClickListener {
             Prefs.resetCrashCount(this)
-            startActivity(Intent(this, MainActivity::class.java))
+            startActivity(MainActivity.homeIntent(this))
             finish()
         }
     }

@@ -172,8 +172,11 @@ object UnrequestedHomeLaunch {
     }
 
     /** True once, for a home screen being started by [launch] when it is the launch described
-     *  above — never for one from the Home key. */
+     *  above — never for one from the Home key, and never for anything but a HOME launch: an
+     *  app-icon tap that lands inside the deadline is the user's own doing, and leaves the
+     *  expectation armed for the system's HOME launch it may be racing. */
     fun consume(launch: Intent): Boolean {
+        if (!launch.hasCategory(Intent.CATEGORY_HOME)) return false
         val expected = armedAtUptime != 0L &&
             SystemClock.uptimeMillis() - armedAtUptime < DEADLINE_MILLIS
         armedAtUptime = 0L
