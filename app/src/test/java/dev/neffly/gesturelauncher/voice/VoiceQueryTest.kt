@@ -212,4 +212,103 @@ class VoiceQueryTest {
         // Still a web search when no app is called that.
         assertEquals(Spoken("web tall buildings", open = false), VoiceQuery.read("google tall buildings", apps + maps))
     }
+
+    @Test
+    fun `a close name launches the app it is closest to`() {
+        val ghostty = app("Ghostty")
+        assertEquals(Resolution.Launch(ghostty), VoiceQuery.resolve(listOf("open ghostie"), apps + ghostty))
+        assertEquals(Resolution.Launch(calendar), VoiceQuery.resolve(listOf("open calender"), apps))
+        assertEquals(Resolution.Launch(calendar), VoiceQuery.resolve(listOf("open Google calender"), apps))
+    }
+
+    @Test
+    fun `a name spelled another way launches when it sounds the same`() {
+        val ekspres = app("KLIA Ekspres")
+        val installed = apps + listOf(ekspres, app("KLIA Transit"), app("AliExpress"))
+        assertEquals(Resolution.Launch(ekspres), VoiceQuery.resolve(listOf("open KLIA Express"), installed))
+    }
+
+    @Test
+    fun `an exact name in any open guess beats a close one in the best`() {
+        val slacker = app("Slacker")
+        val slack = app("Slack")
+        assertEquals(
+            Resolution.Launch(slack),
+            VoiceQuery.resolve(listOf("open slackes", "open slack"), listOf(slacker, slack))
+        )
+    }
+
+    @Test
+    fun `different apps are not close`() {
+        fun search(name: String, vararg installed: String) = assertEquals(
+            Resolution.Search(name), VoiceQuery.resolve(listOf("open $name"), installed.map { app(it) })
+        )
+        search("Google Maps", "Google Meet", "Google Chat")
+        search("Microsoft Word", "Microsoft Edge")
+        search("YouTube Music", "YouTube")
+        search("Teams", "Steam")
+        search("Lime", "Line")
+        search("Strava", "Stripe")
+    }
+
+    @Test
+    fun `a name about as close to two apps is searched`() {
+        assertEquals(
+            Resolution.Search("authenticater"),
+            VoiceQuery.resolve(listOf("open authenticater"), withAuthenticators)
+        )
+    }
+
+    @Test
+    fun `a close name in a lower guess is not launched`() {
+        val stripe = app("Stripe")
+        assertEquals(
+            Resolution.Search("Strava"),
+            VoiceQuery.resolve(listOf("open Strava", "open stripes"), listOf(stripe))
+        )
+    }
+
+    @Test
+    fun `a lower guess supplies the command the best one missed`() {
+        assertEquals(
+            Resolution.Launch(camera),
+            VoiceQuery.resolve(listOf("opera camera", "open camera"), apps)
+        )
+        assertEquals(
+            Resolution.Search("timer 10 minutes"),
+            VoiceQuery.resolve(listOf("satay timer for ten minutes", "set a timer for ten minutes"), apps)
+        )
+        assertEquals(
+            Resolution.Perform(Command.Map("home")),
+            VoiceQuery.resolve(listOf("take my comb", "take me home"), apps)
+        )
+    }
+
+    @Test
+    fun `a lower guess supplies the time the best one missed`() {
+        assertEquals(
+            Resolution.Search("timer 10 minutes"),
+            VoiceQuery.resolve(listOf("set a timer for tin minutes", "set a timer for ten minutes"), apps)
+        )
+        // Nothing was left unread here, so nothing was missed.
+        assertEquals(
+            Resolution.Search("timer "),
+            VoiceQuery.resolve(listOf("set a timer", "set a timer 2"), apps)
+        )
+    }
+
+    @Test
+    fun `a best guess that is understood stands`() {
+        assertEquals(Resolution.Search("camera"), VoiceQuery.resolve(listOf("camera", "open keep notes"), apps))
+        assertEquals(
+            Resolution.Search("web camera"),
+            VoiceQuery.resolve(listOf("search for camera", "open camera"), apps)
+        )
+    }
+
+    @Test
+    fun `number words are left alone outside timers, alarms and events`() {
+        assertEquals("web three body problem", VoiceQuery.read("search for three body problem").query)
+        assertEquals(Spoken("Two Dots", open = true), VoiceQuery.read("open Two Dots"))
+    }
 }

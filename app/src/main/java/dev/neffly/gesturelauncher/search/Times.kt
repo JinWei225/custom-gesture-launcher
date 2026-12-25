@@ -25,12 +25,15 @@ object Times {
      */
     const val TIME_STRICT = """(?:noon|midnight|\d{1,2}(?::\d{2}(?: ?[ap]\.?m\.?)?| ?[ap]\.?m\.?))"""
 
+    private const val DURATION_UNIT = """(?:h|hrs?|hours?|m|mins?|minutes?|s|secs?|seconds?)(?![a-z])"""
+
     /**
      * `10 min`, `1h30m`, `1 hour 30 minutes`, `1.5h`, `90s` — one or more unit-suffixed numbers —
      * and `1h30`, where two digits straight after an hour are minutes, the way it is written down.
-     * Only two, and only after an hour: "10 min 2 eggs" keeps its eggs.
+     * Only two, and only after an hour: "10 min 2 eggs" keeps its eggs. And only when no unit
+     * follows, or the "minutes" of "1 hour 30 minutes" would be left over as a label.
      */
-    const val DURATION = """(?:\d+\s?(?:h|hrs?|hours?)\s?\d{2}(?![\w:.])|(?:\d+(?:\.\d+)?\s?(?:h|hrs?|hours?|m|mins?|minutes?|s|secs?|seconds?)(?![a-z])\s?)+)"""
+    const val DURATION = """(?:\d+\s?(?:h|hrs?|hours?)\s?\d{2}(?![\w:.])(?!\s$DURATION_UNIT)|(?:\d+(?:\.\d+)?\s?$DURATION_UNIT\s?)+)"""
 
     private val TIME_PARTS = Regex("""(\d{1,2})(?::(\d{2}))?(?: ?([ap])\.?m\.?)?""")
     private val DURATION_PART = Regex("""(\d+(?:\.\d+)?)\s?([a-z]*)""")

@@ -155,6 +155,9 @@ class CommandsTest {
     fun `the rest is the timer label`() {
         assertEquals("pasta", timer("timer 10 min pasta").label)
         assertEquals("pasta", timer("timer pasta 10 min").label)
+        assertEquals("", timer("timer 1 hour 30 minutes").label)
+        assertEquals("pasta", timer("timer 1 hour 30 min pasta").label)
+        assertEquals("mango", timer("timer 1h30 mango").label)
         assertEquals("Boil eggs", timer("timer Boil eggs 7m").label)
         assertEquals(Command.Timer(null, "pasta"), parse("timer pasta"))
     }
