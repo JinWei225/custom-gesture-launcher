@@ -53,8 +53,6 @@ class NotesPage(private val activity: AppCompatActivity, page: View) {
     /** The note in the box for editing, or null when the box is composing a new one. */
     private var editingId: Long? = null
 
-    private val storeListener = NoteStore.observe(activity) { reload() }
-
     /** The note waiting on the notification permission to be pinned. */
     private var pinWhenAllowed: Long? = null
 
@@ -105,6 +103,7 @@ class NotesPage(private val activity: AppCompatActivity, page: View) {
             isSend
         }
         show(scrollToEnd = true)
+        NoteStore.observe(activity, activity) { reload() }
     }
 
     /** Brings the day labels up to date, for a page left open across midnight. */

@@ -3,6 +3,8 @@ package dev.neffly.gesturelauncher.notes
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -60,11 +62,22 @@ object NoteStore {
         notes.map { if (it.id == id) it.copy(pinned = pinned) else it }
     }
 
-    /** Calls [onChange] after each change to the list, for as long as the caller holds on to the
-     *  returned listener: the preferences keep only a weak reference to it. */
-    fun observe(context: Context, onChange: () -> Unit) =
-        SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> onChange() }
-            .also { prefs(context).registerOnSharedPreferenceChangeListener(it) }
+    /**
+     * Calls [onChange] after each change to the list, until [owner] is destroyed.
+     *
+     * The preferences keep only a weak reference to a listener, so something has to hold it. Here
+     * that is [owner]'s lifecycle, through the observer that unregisters it. A field that is never
+     * read would not do: R8 drops it from the release build, and the listener is then collected.
+     */
+    fun observe(context: Context, owner: LifecycleOwner, onChange: () -> Unit) {
+        val prefs = prefs(context)
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> onChange() }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        owner.lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onDestroy(owner: LifecycleOwner) =
+                prefs.unregisterOnSharedPreferenceChangeListener(listener)
+        })
+    }
 
     /** Overlays [notes] on what is stored, by id, keeping the list in time order. */
     fun merge(context: Context, notes: List<Note>) {
