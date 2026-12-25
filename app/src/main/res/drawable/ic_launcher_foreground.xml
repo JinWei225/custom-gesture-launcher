@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One finger stroke: it starts faint, rounds into a G, curls inside and leaves as a magnifier's
+     handle. Kept inside the 66dp circle every launcher mask leaves visible. Also the monochrome
+     layer: themed icons tint it and keep its alpha, so the fade survives. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M60.18,30.99 A20.5,20.5 0 0 0 36.8,36.82"
+        android:strokeWidth="7"
+        android:strokeLineCap="round">
+        <aapt:attr name="android:strokeColor">
+            <!-- Solid before the arc ends, so the join with the path below doesn't show. -->
+            <gradient
+                android:type="linear"
+                android:startX="60.18"
+                android:startY="30.99"
+                android:endX="42.25"
+                android:endY="32.25"
+                android:startColor="#33FBF6EC"
+                android:endColor="#FFFBF6EC" />
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M36.8,36.82 A20.5,20.5 0 1 0 73.0,50 A10.66,10.66 0 1 0 54.8,57.54 L72.76,75.5"
+        android:strokeWidth="7"
+        android:strokeColor="#FFFBF6EC"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>
