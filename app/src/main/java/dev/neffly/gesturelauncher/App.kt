@@ -16,6 +16,7 @@ import dev.neffly.gesturelauncher.data.Prefs
 import dev.neffly.gesturelauncher.drawer.AppRepository
 import dev.neffly.gesturelauncher.drawer.IconCache
 import dev.neffly.gesturelauncher.launch.UnrequestedHomeLaunch
+import dev.neffly.gesturelauncher.notes.NotePins
 import dev.neffly.gesturelauncher.ui.FontEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -53,6 +54,10 @@ class App : Application() {
         // the prefs file the line above just paged in, and only touches the filesystem when a
         // custom font is actually set.
         FontEngine.init(this)
+
+        // Pinned notes' notifications don't outlive a reboot or an update. On the main thread so
+        // that it can't land after an Unpin that started the process.
+        NotePins.restore(this)
 
         // Keep the drawer's app list live. LauncherApps callbacks are the launcher-grade
         // replacement for PACKAGE_ADDED/REMOVED broadcasts (which stopped reaching manifest

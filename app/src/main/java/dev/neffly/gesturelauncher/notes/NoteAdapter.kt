@@ -86,7 +86,11 @@ class NoteAdapter(
             text.text = note.text
             val context = itemView.context
             val stamp = DateFormat.getTimeFormat(context).format(note.id)
-            time.text = if (note.editedAt == null) stamp else "$stamp · ${context.getString(R.string.note_edited)}"
+            time.text = listOfNotNull(
+                stamp,
+                note.editedAt?.let { context.getString(R.string.note_edited) },
+                context.getString(R.string.note_pinned).takeIf { note.pinned }
+            ).joinToString(" · ")
         }
     }
 

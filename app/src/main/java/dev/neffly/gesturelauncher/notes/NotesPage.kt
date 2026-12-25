@@ -1,8 +1,10 @@
 package dev.neffly.gesturelauncher.notes
 
+import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Build
 import android.view.Gravity
 import android.view.KeyEvent
@@ -12,7 +14,9 @@ import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.isVisible
@@ -30,7 +34,11 @@ import dev.neffly.gesturelauncher.ui.GlassMenu
  * above as messages, newest last.
  *
  * Sending is the whole interaction — there is no separate save. A long-press on a note offers to
- * copy it, edit it (it goes back into the box, and the send button becomes a save) or delete it.
+ * copy it, pin it to the notification shade, edit it (it goes back into the box, and the send
+ * button becomes a save) or delete it.
+ *
+ * The page only writes to [NoteStore] and redraws when the store changes, so a change made behind
+ * its back, by a notification's Unpin or a backup import, shows too.
  */
 class NotesPage(private val activity: AppCompatActivity, page: View) {
 
@@ -39,11 +47,29 @@ class NotesPage(private val activity: AppCompatActivity, page: View) {
     private val input: EditText = page.findViewById(R.id.noteInput)
     private val send: ImageButton = page.findViewById(R.id.noteSendButton)
 
-    private val notes: MutableList<Note> = NoteStore.load(activity).toMutableList()
+    private var notes: List<Note> = NoteStore.load(activity)
     private val adapter = NoteAdapter { note, bubble -> showMenu(note, bubble) }
 
     /** The note in the box for editing, or null when the box is composing a new one. */
-    private var editing: Note? = null
+    private var editingId: Long? = null
+
+    private val storeListener = NoteStore.observe(activity) { reload() }
+
+    /** The note waiting on the notification permission to be pinned. */
+    private var pinWhenAllowed: Long? = null
+
+    private val requestNotifications =
+        activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+            val id = pinWhenAllowed ?: return@registerForActivityResult
+            pinWhenAllowed = null
+            if (NotePins.canPost(activity)) {
+                NoteStore.setPinned(activity, id, true)
+                // Any pinned earlier, or imported from a backup, that could not be shown.
+                NotePins.restore(activity)
+            } else {
+                explainNoNotifications()
+            }
+        }
 
     private val tour = Tour(activity, Hint.NOTES)
 
@@ -81,26 +107,22 @@ class NotesPage(private val activity: AppCompatActivity, page: View) {
         show(scrollToEnd = true)
     }
 
-    /** Picks up notes written to the store behind this page's back — a backup import, which
-     *  happens in the settings hub while the home screen waits underneath. A page that matches
-     *  the store keeps its draft and any edit in progress, and only has its day labels brought
-     *  up to date, for a page left open across midnight. */
-    fun refresh() {
-        val stored = NoteStore.load(activity)
-        if (stored == notes) {
-            show(scrollToEnd = false)
-            return
+    /** Brings the day labels up to date, for a page left open across midnight. */
+    fun refresh() = show(scrollToEnd = false)
+
+    private fun reload() {
+        val newest = notes.lastOrNull()?.id ?: 0
+        notes = NoteStore.load(activity)
+        if (editingId != null && notes.none { it.id == editingId }) {
+            cancelEdit()
+            input.text.clear()
         }
-        notes.clear()
-        notes += stored
-        cancelEdit()
-        input.text.clear()
-        show(scrollToEnd = true)
+        show(scrollToEnd = (notes.lastOrNull()?.id ?: 0) > newest)
     }
 
     private fun show(scrollToEnd: Boolean) {
         empty.isVisible = notes.isEmpty()
-        adapter.submitNotes(notes.toList()) {
+        adapter.submitNotes(notes) {
             if (scrollToEnd && adapter.itemCount > 0) list.scrollToPosition(adapter.itemCount - 1)
         }
     }
@@ -108,17 +130,14 @@ class NotesPage(private val activity: AppCompatActivity, page: View) {
     private fun submit() {
         val text = input.text.toString().trim()
         if (text.isEmpty()) return
-        val editing = editing
-        if (editing == null) {
-            notes += Note(id = System.currentTimeMillis(), text = text)
-        } else {
-            val index = notes.indexOfFirst { it.id == editing.id }
-            if (index >= 0) notes[index] = editing.copy(text = text, editedAt = System.currentTimeMillis())
-            cancelEdit()
+        val editingId = editingId
+        val now = System.currentTimeMillis()
+        NoteStore.update(activity) { stored ->
+            if (editingId == null) stored + Note(id = now, text = text)
+            else stored.map { if (it.id == editingId) it.copy(text = text, editedAt = now) else it }
         }
-        NoteStore.save(activity, notes)
+        cancelEdit()
         input.text.clear()
-        show(scrollToEnd = editing == null)
     }
 
     private fun showMenu(note: Note, bubble: View) {
@@ -126,6 +145,9 @@ class NotesPage(private val activity: AppCompatActivity, page: View) {
             bubble,
             listOf(
                 GlassMenu.item(bubble, R.string.note_copy, R.drawable.ic_copy) { copy(note) },
+                GlassMenu.item(
+                    bubble, if (note.pinned) R.string.note_unpin else R.string.note_pin, R.drawable.ic_pin
+                ) { if (note.pinned) NoteStore.setPinned(activity, note.id, false) else pin(note) },
                 GlassMenu.item(bubble, R.string.note_edit, R.drawable.ic_edit) { edit(note) },
                 GlassMenu.item(bubble, R.string.note_delete, R.drawable.ic_delete, destructive = true) { delete(note) }
             ),
@@ -143,8 +165,25 @@ class NotesPage(private val activity: AppCompatActivity, page: View) {
         }
     }
 
+    private fun pin(note: Note) {
+        val permissionMissing = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        when {
+            NotePins.canPost(activity) -> NoteStore.setPinned(activity, note.id, true)
+            permissionMissing -> {
+                pinWhenAllowed = note.id
+                requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            else -> explainNoNotifications()
+        }
+    }
+
+    private fun explainNoNotifications() =
+        Toast.makeText(activity, R.string.note_pin_no_notifications, Toast.LENGTH_LONG).show()
+
     private fun edit(note: Note) {
-        editing = note
+        editingId = note.id
         input.setText(note.text)
         input.setSelection(note.text.length)
         send.setImageResource(R.drawable.ic_check)
@@ -154,18 +193,11 @@ class NotesPage(private val activity: AppCompatActivity, page: View) {
     }
 
     private fun cancelEdit() {
-        editing = null
+        editingId = null
         send.setImageResource(R.drawable.ic_send)
         send.contentDescription = activity.getString(R.string.note_send)
     }
 
-    private fun delete(note: Note) {
-        notes.removeAll { it.id == note.id }
-        if (editing?.id == note.id) {
-            cancelEdit()
-            input.text.clear()
-        }
-        NoteStore.save(activity, notes)
-        show(scrollToEnd = false)
-    }
+    private fun delete(note: Note) =
+        NoteStore.update(activity) { stored -> stored.filterNot { it.id == note.id } }
 }

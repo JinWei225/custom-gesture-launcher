@@ -335,6 +335,9 @@ open class MainActivity : BaseActivity() {
         )
         placeSearch()
         showDock(pager.currentItem, animate = false)
+        // Only for a new screen: a recreated one still holds the intent it was first opened with.
+        // After the dock is set up, which the page change touches.
+        if (savedInstanceState == null) pager.setCurrentItem(requestedPage(intent), false)
 
         tappableWidgets = listOf(dateRow, clockTime, eventsContainer, searchButton)
 
@@ -438,7 +441,16 @@ open class MainActivity : BaseActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (declineIfUnrequested(intent)) return
-        if (::pager.isInitialized && pager.currentItem != pageHome) pager.setCurrentItem(pageHome, true)
+        if (!::pager.isInitialized) return
+        val page = requestedPage(intent)
+        if (pager.currentItem != page) pager.setCurrentItem(page, true)
+    }
+
+    /** The notes page for a tap on a pinned note's notification, home for anything else. */
+    private fun requestedPage(intent: Intent): Int {
+        val notes = notesRequested || intent.getBooleanExtra(EXTRA_SHOW_NOTES, false)
+        notesRequested = false
+        return if (notes && pageNotes >= 0) pageNotes else pageHome
     }
 
     /**
@@ -534,6 +546,7 @@ open class MainActivity : BaseActivity() {
      */
     private fun handOffToHomeIfDefault(): Boolean {
         if (this is HomeActivity || !isDefaultLauncher()) return false
+        notesRequested = intent.getBooleanExtra(EXTRA_SHOW_NOTES, false)
         startActivity(homeIntent(this))
         finishAndRemoveTask()
         return true
@@ -894,6 +907,13 @@ open class MainActivity : BaseActivity() {
     }
 
     companion object {
+        /** Set on the launch from a pinned note's notification, to land on the notes page. */
+        const val EXTRA_SHOW_NOTES = "show_notes"
+
+        /** Carries that across the hand-off to the home task: Android takes the extras off a
+         *  HOME intent sent by an app. */
+        private var notesRequested = false
+
         /**
          * Returns to whichever entry point owns the current session: the system HOME task
          * ([HomeActivity]) when this app is the default launcher, or the app-icon task

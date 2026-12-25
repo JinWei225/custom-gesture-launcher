@@ -1,15 +1,22 @@
 package dev.neffly.gesturelauncher.notes
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.util.Log
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /** One note on the notes page. [id] is the moment it was sent, which is also its place in the
- *  list; [editedAt] is set once it has been changed since. */
+ *  list; [editedAt] is set once it has been changed since. A [pinned] note is also shown as a
+ *  notification, see [NotePins]. */
 @Serializable
-data class Note(val id: Long, val text: String, val editedAt: Long? = null)
+data class Note(
+    val id: Long,
+    val text: String,
+    val editedAt: Long? = null,
+    val pinned: Boolean = false
+)
 
 /**
  * The notes page's list, oldest first.
@@ -17,6 +24,8 @@ data class Note(val id: Long, val text: String, val editedAt: Long? = null)
  * A JSON list in preferences, like the widgets: the whole list is small, is read once when the
  * home screen is built, and is written back as a unit on every send, edit and delete. Notes are
  * the user's own words, so unlike widgets they travel in the launcher backup.
+ *
+ * Every write goes through [save], which is what keeps the pinned notes' notifications in step.
  */
 object NoteStore {
 
@@ -38,8 +47,24 @@ object NoteStore {
     }
 
     fun save(context: Context, notes: List<Note>) {
+        val before = load(context)
         prefs(context).edit().putString(KEY_NOTES, json.encodeToString(notes)).apply()
+        NotePins.update(context, before, notes)
     }
+
+    /** Saves what [transform] makes of the stored list. */
+    fun update(context: Context, transform: (List<Note>) -> List<Note>) =
+        save(context, transform(load(context)))
+
+    fun setPinned(context: Context, id: Long, pinned: Boolean) = update(context) { notes ->
+        notes.map { if (it.id == id) it.copy(pinned = pinned) else it }
+    }
+
+    /** Calls [onChange] after each change to the list, for as long as the caller holds on to the
+     *  returned listener: the preferences keep only a weak reference to it. */
+    fun observe(context: Context, onChange: () -> Unit) =
+        SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> onChange() }
+            .also { prefs(context).registerOnSharedPreferenceChangeListener(it) }
 
     /** Overlays [notes] on what is stored, by id, keeping the list in time order. */
     fun merge(context: Context, notes: List<Note>) {

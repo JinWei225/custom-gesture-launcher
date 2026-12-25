@@ -39,7 +39,8 @@ persistence, min SDK 26 (Android 8.0+).
   tap it to copy. Zones can be named by city, country or abbreviation, straight from the
   platform's tz database — nothing is fetched.
 - **Three home pages**: a **widgets** page to the left of home and a **notes** page to the right
-  (quick notes you type and send, kept by day). Either can be turned off in settings. Swipe along
+  (quick notes you type and send, kept by day; touch and hold one to pin it to your
+  notifications). Either can be turned off in settings. Swipe along
   the dock strip beside the search button to move between them; its dots show where you are.
 - **Clock, date and today's events** over the wallpaper: tap the time for your alarms, the date for
   your calendar, and the events line to let the launcher read today's calendar (optional).
@@ -108,7 +109,7 @@ The first time the home screen opens, a short **tour** walks through it: drawing
 the search button, the dock strip (pages and voice), the clock and calendar, the floating search,
 and finally a button that opens the screen where your first gesture is made. The floating search
 bar (its one-tap command buttons, the mic, and how to open results), the widgets page (adding,
-moving, resizing and removing widgets) and the notes page (sending notes, and copying, editing or
+moving, resizing and removing widgets) and the notes page (sending notes, and copying, pinning, editing or
 deleting one) each get a short tour of their own the first time you open them. Skip any of them
 whenever you like; **Settings → Show the tours again** replays them all.
 

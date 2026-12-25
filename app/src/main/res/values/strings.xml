@@ -268,6 +268,11 @@
     <string name="note_copy">Copy</string>
     <string name="note_edit">Edit</string>
     <string name="note_delete">Delete</string>
+    <string name="note_pin">Pin to notifications</string>
+    <string name="note_unpin">Unpin</string>
+    <string name="note_pinned">pinned</string>
+    <string name="note_pin_channel">Pinned notes</string>
+    <string name="note_pin_no_notifications">Turn on notifications for this launcher to pin notes</string>
     <string name="note_copied">Copied</string>
     <string name="note_edited">edited</string>
     <string name="note_today">Today</string>
@@ -326,7 +331,7 @@
     <string name="widgets_tour_title">Your widgets</string>
     <string name="widgets_tour_body">Tap ⋮ here to add a widget. To rearrange, choose Edit: move widgets up or down, drag the grip under one to resize it, or remove it. Tap Done when you\'re finished.</string>
     <string name="notes_tour_title">Quick notes</string>
-    <string name="notes_tour_body">Type a note and send it. Notes stay here, grouped by day, newest at the bottom. Touch and hold a note to copy, edit or delete it.</string>
+    <string name="notes_tour_body">Type a note and send it. Notes stay here, grouped by day, newest at the bottom. Touch and hold a note to copy, pin, edit or delete it.</string>
     <string name="notes_tour_write">Write a note</string>
 
     <string name="battery_level">%1$d%%</string>
