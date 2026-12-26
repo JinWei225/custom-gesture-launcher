@@ -44,8 +44,8 @@ class PushToTalk(private val activity: ComponentActivity, private val caption: T
             }
         }
 
-        override fun onError(message: Int) {
-            show(activity.getString(message))
+        override fun onError(message: String) {
+            show(message)
             caption.removeCallbacks(hideCaption)
             caption.postDelayed(hideCaption, ERROR_CAPTION_MILLIS)
         }
@@ -104,7 +104,7 @@ class PushToTalk(private val activity: ComponentActivity, private val caption: T
 
     fun destroy() {
         caption.removeCallbacks(hideCaption)
-        voice.destroy()
+        voice.cancel()
     }
 
     private fun show(text: String) {

@@ -276,7 +276,7 @@
     <string name="voice_error_network">Speech recognition couldn\'t reach its service</string>
     <string name="voice_error_busy">The microphone is busy</string>
     <string name="voice_error_language">Speech recognition doesn\'t support this language</string>
-    <string name="voice_error_generic">Speech recognition stopped</string>
+    <string name="voice_error_generic">Speech recognition stopped (error %1$d)</string>
     <string name="voice_unavailable">This phone has no speech recognition service</string>
     <string name="voice_permission_denied">Voice search needs microphone access</string>
     <string name="voice_search">Voice search</string>
