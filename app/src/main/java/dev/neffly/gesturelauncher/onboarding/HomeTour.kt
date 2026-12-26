@@ -31,7 +31,6 @@ import dev.neffly.gesturelauncher.ui.overrideNextTransition
 class HomeTour(
     private val activity: AppCompatActivity,
     private val canvasFrame: View,
-    private val searchButton: View,
     private val dockStrip: View,
     private val clockPanel: View,
     /** Brings the pager back to the home page, where every anchor is. */
@@ -67,7 +66,7 @@ class HomeTour(
             text(if (pie) R.string.tour_pie_title else R.string.tour_draw_title),
             text(if (pie) R.string.tour_pie_body else R.string.tour_draw_body), next, skip))
 
-        add(Tour.Step(searchButton, Placement.ABOVE, Backdrop.SPOT_CIRCLE,
+        add(Tour.Step(dockStrip, Placement.ABOVE, Backdrop.SPOT_ROUND_RECT,
             text(R.string.tour_search_title),
             withEmphasis(R.string.tour_search_body, R.string.tour_search_hold), next, skip))
 
@@ -93,7 +92,7 @@ class HomeTour(
             text(R.string.tour_clock_title), text(R.string.tour_clock_body), next, skip))
 
         if (!Prefs.quickSearchEnabled(activity)) {
-            add(Tour.Step(searchButton, Placement.ABOVE, Backdrop.SPOT_CIRCLE,
+            add(Tour.Step(dockStrip, Placement.ABOVE, Backdrop.SPOT_ROUND_RECT,
                 text(R.string.tour_anywhere_title),
                 withEmphasis(R.string.tour_anywhere_body, R.string.tour_anywhere_hold),
                 Tour.Choice(R.string.tour_set_up, Tour.Move.Open(resume = true) {

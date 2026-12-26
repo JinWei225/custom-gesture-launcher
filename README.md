@@ -2,9 +2,9 @@
 
 A minimal, speed-focused Android home-screen replacement. The home screen is your system wallpaper
 plus a clock, date, battery and today's calendar over an invisible full-screen canvas: draw a
-single-stroke letter/shape and the mapped app launches instantly. A search button in the dock (in
-whichever bottom corner you choose) always opens search on a tap, or the full app drawer on a long
-press, as a guaranteed fallback. A widgets page sits to the left of home and a notes page to the
+single-stroke letter/shape and the mapped app launches instantly. The space below the
+canvas always opens search on a tap, or the full app drawer on a swipe up, as a guaranteed
+fallback. A widgets page sits to the left of home and a notes page to the
 right.
 
 Built from [`gesture-launcher-spec.md`](gesture-launcher-spec.md). Kotlin, classic Views/XML, JSON
@@ -40,14 +40,14 @@ persistence, min SDK 26 (Android 8.0+).
   platform's tz database — nothing is fetched.
 - **Three home pages**: a **widgets** page to the left of home and a **notes** page to the right
   (quick notes you type and send, kept by day; touch and hold one to pin it to your
-  notifications). Either can be turned off in settings. Swipe along
-  the dock strip beside the search button to move between them; its dots show where you are.
+  notifications). Either can be turned off in settings. Swipe
+  sideways along the space at the bottom of the home screen to move between them; its dots show where you are.
 - **Clock, date and today's events** over the wallpaper: tap the time for your alarms, the date for
   your calendar, and the events line to let the launcher read today's calendar (optional).
 - **Floating search over any app**: the same search box, reachable from anywhere on the phone by
   holding the power button (it registers as a digital assistant) or from a home-screen gesture.
   Buttons under the bar start an event, timer, alarm or web search in one tap.
-- **Voice search**: hold the strip beside the search button on the home screen and speak, or use
+- **Voice search**: hold the space at the bottom of the home screen and speak, or use
   the mic in the floating search. "Open Spotify" opens the app straight away; anything else
   ("set a timer for 10 minutes", "search for how tall is K2", "WhatsApp") lands in the search box
   with its results ready to tap; speech that matches nothing becomes a web search. Holding the
@@ -73,7 +73,7 @@ persistence, min SDK 26 (Android 8.0+).
   screen where you make your first gesture. The floating search bar, the widgets page and the notes
   page each explain themselves the first time you open them. All of them can be replayed from
   settings.
-- Built-in safety nets: the search button is always present regardless of gesture state, a
+- Built-in safety nets: search and the app drawer are always a touch away regardless of gesture state, a
   one-tap deep link to the Home-app picker, and a crash counter that drops into a **Safe Mode**
   screen after repeated crashes so you're never locked out of your phone.
 
@@ -106,7 +106,7 @@ when switching between the two.
 ## First use
 
 The first time the home screen opens, a short **tour** walks through it: drawing on the canvas,
-the search button, the dock strip (pages and voice), the clock and calendar, the floating search,
+the space below it (search, the app list, pages and voice), the clock and calendar, the floating search,
 and finally a button that opens the screen where your first gesture is made. The floating search
 bar (its one-tap command buttons, the mic, and how to open results), the widgets page (adding,
 moving, resizing and removing widgets) and the notes page (sending notes, and copying, pinning, editing or
@@ -114,7 +114,7 @@ deleting one) each get a short tour of their own the first time you open them. S
 whenever you like; **Settings → Show the tours again** replays them all.
 
 The launcher ships with **no gestures**. If you draw on the home screen before adding any, a
-pop-up offers to add one. To get there by hand: **touch and hold** the search button to open the
+pop-up offers to add one. To get there by hand: **swipe up** from the space at the bottom to open the
 app drawer → gear icon → **Gestures** → **+** → choose what the gesture should do → draw the shape
 3× → save. Then draw it anywhere on the home screen to trigger it. Tune matching strictness under
 **Adjust gesture sensitivity**.
@@ -122,8 +122,8 @@ app drawer → gear icon → **Gestures** → **+** → choose what the gesture 
 The same settings hub is where you pick the search engine, turn the widgets and notes pages on or
 off, turn on the floating search window, and set a custom font and the theme. The floating search
 needs you to pick Gessearch Launcher as your digital assistant — it is off until you grant that
-deliberately. **Once it is on, a tap on the search button opens the floating bar instead of the
-drawer, so touch and hold the button for the app list and its gear icon** (typing `settings` in
+deliberately. **Once it is on, a tap on the space at the bottom opens the floating bar instead of
+the drawer, so swipe up from there for the app list and its gear icon** (typing `settings` in
 the bar also offers Launcher settings).
 
 ## Known limitations
