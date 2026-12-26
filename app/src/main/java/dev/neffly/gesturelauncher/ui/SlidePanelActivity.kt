@@ -13,9 +13,8 @@ import android.view.animation.DecelerateInterpolator
  * that leaves the window's animation slots empty, and an animation inside our own view hierarchy is
  * the one thing they can't intercept.
  *
- * Three screens do this — the settings hub, the add-gesture chooser and the URL entry form — and
- * they did it by copy before this class existed. That is how two of the three came to be missing
- * the recreate guard [slideIn] applies, and all three the [onStop] completion below.
+ * Shared by the settings pages, the add-gesture chooser and the URL entry form, so that each has
+ * the recreate guard [slideIn] applies and the [onStop] completion below.
  */
 abstract class SlidePanelActivity : BaseActivity() {
 

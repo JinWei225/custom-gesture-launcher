@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- What a backup holds and the two ways to import it (SettingsHubActivity). Rows rather than
+<!-- What a backup holds and the two ways to import it (BackupSettingsActivity). Rows rather than
      dialog buttons, so each can say what it does to what is already here. -->
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"

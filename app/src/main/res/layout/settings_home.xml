@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The home screen page's rows (HomeSettingsActivity). -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <dev.neffly.gesturelauncher.ui.SettingsRow
+        android:id="@+id/widgetsPageRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:title="@string/widgets_page"
+        app:subtitle="@string/widgets_page_subtitle"
+        app:switchable="true" />
+
+    <dev.neffly.gesturelauncher.ui.SettingsRow
+        android:id="@+id/notesPageRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:title="@string/notes_page"
+        app:subtitle="@string/notes_page_subtitle"
+        app:switchable="true" />
+
+    <dev.neffly.gesturelauncher.ui.SettingsRow
+        android:id="@+id/hapticFeedbackRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:title="@string/menu_haptic_feedback"
+        app:subtitle="@string/haptic_feedback_row_subtitle"
+        app:switchable="true" />
+
+</merge>

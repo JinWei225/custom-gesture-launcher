@@ -157,7 +157,7 @@ object BackupManager {
     /**
      * Theme and font size are written here but not *applied* here — this is the data layer, and
      * making them visible means recreating activities. The importing screen does that once the
-     * user has read the summary; see SettingsHubActivity.applyImportedAppearance.
+     * user has read the summary; see BackupSettingsActivity.applyImportedAppearance.
      */
     private fun applySettings(context: Context, data: BackupData) {
         Prefs.setLaunchStyle(context, LaunchStyle.fromName(data.launchStyle))

@@ -206,13 +206,26 @@
     <string name="ok">OK</string>
 
     <string name="settings_hub_title">Settings</string>
+    <!-- The settings pages: name, and what is in it. -->
+    <string name="section_launching">Launching apps</string>
+    <string name="section_launching_subtitle">Gestures or pie, and how they work</string>
+    <string name="section_home">Home screen</string>
+    <string name="section_home_subtitle">Widgets page, notes page, haptic feedback</string>
+    <string name="section_search">Search</string>
+    <string name="section_search_subtitle">Commands, quicklinks, keyboard, floating search</string>
+    <string name="section_voice">Voice</string>
+    <string name="section_voice_subtitle">Voice search and your own words</string>
+    <string name="section_appearance">Appearance</string>
+    <string name="section_appearance_subtitle">Theme, font, font size</string>
     <string name="section_backup">Backup</string>
+    <string name="section_backup_subtitle">Export or import everything</string>
+    <string name="section_system">System</string>
+    <string name="section_system_subtitle">Default launcher, battery, tips</string>
     <string name="gestures_row_subtitle">%1$d saved</string>
     <string name="export_row_subtitle">Save gestures, notes and settings to a file</string>
     <string name="import_row_subtitle">Restore from a backup file</string>
     <string name="about_version">Gessearch Launcher v%1$s</string>
 
-    <string name="section_general">General</string>
     <string name="auto_keyboard_row_subtitle">Show the keyboard when the drawer opens</string>
     <string name="haptic_feedback_row_subtitle">Vibrate for gestures and the pie menu</string>
     <string name="menu_theme">Theme</string>
@@ -238,7 +251,6 @@
     <string name="battery_exempt">Unrestricted — stays loaded</string>
     <string name="battery_optimized">Restricted — the drawer may open slowly</string>
 
-    <string name="section_search">Search</string>
     <string name="menu_search_engine">Search engine</string>
     <string name="menu_maps_app">Maps app</string>
     <string name="maps_google">Google Maps</string>
@@ -349,13 +361,13 @@
     <string name="tour_first_gesture_title">Teach your first gesture</string>
     <string name="tour_first_gesture_body">Pick what it should do, draw the shape three times, and save. Then draw it here whenever you like.\n\nYou can replay this tour from Settings.</string>
     <string name="tour_gestures_title">Your gestures</string>
-    <string name="tour_gestures_body">Add, redraw or delete gestures under Settings → Gestures.\n\nYou can replay this tour from Settings.</string>
+    <string name="tour_gestures_body">Add, redraw or delete gestures under Settings → Launching apps → Gestures.\n\nYou can replay this tour from Settings.</string>
     <string name="empty_canvas_title">No gestures yet</string>
     <string name="empty_canvas_body">Teach the launcher a shape: pick what it should do, then draw it three times.</string>
     <string name="quick_search_setup_title">Floating search</string>
     <string name="quick_search_setup_body">Turn this on, then tap Quick search trigger below to make Gessearch your digital assistant.</string>
     <string name="quick_search_on_title">Finding Settings from now on</string>
-    <string name="quick_search_on_body">A tap on the space at the bottom of the home screen now opens the floating bar. Swipe up from there for the full app list, and tap its ⚙ to come back here. You can also type settings in the bar.</string>
+    <string name="quick_search_on_body">A tap on the space at the bottom of the home screen now opens the floating bar. Swipe up from there for the full app list, and tap its ⚙ to get back to Settings. You can also type settings in the bar.</string>
     <string name="tour_replay">Show the tours again</string>
     <string name="tour_replay_subtitle">Replay the tips for every screen</string>
     <!-- The floating search bar's tour, on its first plain open. -->
@@ -376,7 +388,6 @@
     <string name="battery_level_charging">%1$d%%, charging</string>
 
     <!-- Launch style: gestures or the pie -->
-    <string name="section_launching">Launching apps</string>
     <string name="launch_style_title">Launch style</string>
     <string name="launch_style_gestures">Gestures — draw a shape</string>
     <string name="launch_style_pie">Pie — slide to an app in a ring</string>

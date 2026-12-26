@@ -171,6 +171,48 @@
             android:theme="@style/Theme.GestureLauncher.Overlay" />
 
         <activity
+            android:name=".settings.LaunchingSettingsActivity"
+            android:exported="false"
+            android:label="@string/section_launching"
+            android:theme="@style/Theme.GestureLauncher.Overlay" />
+
+        <activity
+            android:name=".settings.HomeSettingsActivity"
+            android:exported="false"
+            android:label="@string/section_home"
+            android:theme="@style/Theme.GestureLauncher.Overlay" />
+
+        <activity
+            android:name=".settings.SearchSettingsActivity"
+            android:exported="false"
+            android:label="@string/section_search"
+            android:theme="@style/Theme.GestureLauncher.Overlay" />
+
+        <activity
+            android:name=".settings.VoiceSettingsActivity"
+            android:exported="false"
+            android:label="@string/section_voice"
+            android:theme="@style/Theme.GestureLauncher.Overlay" />
+
+        <activity
+            android:name=".settings.AppearanceSettingsActivity"
+            android:exported="false"
+            android:label="@string/section_appearance"
+            android:theme="@style/Theme.GestureLauncher.Overlay" />
+
+        <activity
+            android:name=".settings.BackupSettingsActivity"
+            android:exported="false"
+            android:label="@string/section_backup"
+            android:theme="@style/Theme.GestureLauncher.Overlay" />
+
+        <activity
+            android:name=".settings.SystemSettingsActivity"
+            android:exported="false"
+            android:label="@string/section_system"
+            android:theme="@style/Theme.GestureLauncher.Overlay" />
+
+        <activity
             android:name=".settings.GestureSettingsActivity"
             android:exported="false"
             android:label="@string/settings_title"

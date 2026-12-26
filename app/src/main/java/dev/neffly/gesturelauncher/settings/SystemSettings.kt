@@ -15,7 +15,7 @@ import dev.neffly.gesturelauncher.R
 
 /**
  * Deep-links to the system "change default Home app" picker. No app can force-unset itself as the default launcher (Android security) — this is
- * the best available shortcut to the picker. Shared by [SettingsHubActivity] and
+ * the best available shortcut to the picker. Shared by [SystemSettingsActivity] and
  * [dev.neffly.gesturelauncher.crash.SafeModeActivity].
  */
 fun Activity.openDefaultLauncherSettings() {
