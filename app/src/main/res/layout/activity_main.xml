@@ -14,7 +14,7 @@
         android:layout_height="match_parent" />
 
     <!-- Kept outside the pager and the canvas so a recognizer crash can't remove it. The blank space
-         under the canvas, showing only the page dots at its centre: a tap searches, a swipe up opens
+         under the canvas, showing only the page dots at its centre, or a chevron when home is the only page: a tap searches, a swipe up opens
          the app drawer, a sideways drag turns the pages and a hold is push-to-talk (see DockStrip).
          The bottom margin is set in code, above whatever navigation bar the device has. It stays on
          every page; the tap and the swipe up belong to the home page. -->

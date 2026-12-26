@@ -305,8 +305,7 @@ open class MainActivity : BaseActivity() {
             else requestCalendar.launch(Manifest.permission.READ_CALENDAR)
         }
 
-        // A lone home page has nothing to tell apart, so no dots.
-        dock.count = if (pages.size > 1) pages.size else 0
+        dock.count = pages.size
         dock.position = pageHome.toFloat()
         pushToTalk = PushToTalk(this, voiceCaption)
         // Tap searches, a swipe up browses. The compact floating window is the same one the power

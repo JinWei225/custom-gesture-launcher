@@ -41,7 +41,7 @@ persistence, min SDK 26 (Android 8.0+).
 - **Three home pages**: a **widgets** page to the left of home and a **notes** page to the right
   (quick notes you type and send, kept by day; touch and hold one to pin it to your
   notifications). Either can be turned off in settings. Swipe
-  sideways along the space at the bottom of the home screen to move between them; its dots show where you are.
+  sideways along the space at the bottom of the home screen to move between them; its dots show where you are. With both pages off, a small arrow marks that space instead.
 - **Clock, date and today's events** over the wallpaper: tap the time for your alarms, the date for
   your calendar, and the events line to let the launcher read today's calendar (optional).
 - **Floating search over any app**: the same search box, reachable from anywhere on the phone by
