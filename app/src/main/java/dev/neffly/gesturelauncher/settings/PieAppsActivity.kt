@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.widget.doOnTextChanged
 import androidx.lifecycle.lifecycleScope
@@ -20,6 +21,8 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.slider.Slider
 import com.google.android.material.textfield.TextInputEditText
 import dev.neffly.gesturelauncher.R
+import dev.neffly.gesturelauncher.data.GestureMapping
+import dev.neffly.gesturelauncher.data.GestureStore
 import dev.neffly.gesturelauncher.data.PieStore
 import dev.neffly.gesturelauncher.data.Prefs
 import dev.neffly.gesturelauncher.drawer.AppInfo
@@ -36,15 +39,17 @@ import kotlinx.coroutines.withContext
 
 /**
  * Chooses and orders the apps on the home screen's pie (see [PieStore]): + adds one from a
- * searchable list, a long-press drags a row to reorder, and the row's button removes it.
+ * searchable list, a long-press drags a row to reorder, and the row's button removes it. An app
+ * that isn't installed keeps its row, flagged, so its place is kept or given up on purpose.
  */
 class PieAppsActivity : BaseActivity() {
 
-    private val apps = ArrayList<AppInfo>()
+    private val entries = ArrayList<PieStore.Entry>()
     private val adapter = PieAdapter()
     private lateinit var emptyView: View
     private lateinit var addButton: FloatingActionButton
     private var installed: List<AppInfo> = emptyList()
+    private var gestures: List<GestureMapping> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -75,7 +80,7 @@ class PieAppsActivity : BaseActivity() {
                 val b = to.bindingAdapterPosition
                 // A row mid-removal has no position any more.
                 if (a == RecyclerView.NO_POSITION || b == RecyclerView.NO_POSITION) return false
-                apps.add(b, apps.removeAt(a))
+                entries.add(b, entries.removeAt(a))
                 adapter.notifyItemMoved(a, b)
                 return true
             }
@@ -96,26 +101,27 @@ class PieAppsActivity : BaseActivity() {
         lifecycleScope.launch {
             installed = withContext(Dispatchers.IO) { AppRepository.load(this@PieAppsActivity) }
                 .filter { it.user == Process.myUserHandle() }
-            apps.clear()
-            apps += PieStore.resolve(PieStore.all(this@PieAppsActivity), installed)
+            gestures = GestureStore.all(this@PieAppsActivity)
+            entries.clear()
+            entries += PieStore.entries(PieStore.all(this@PieAppsActivity), installed)
             adapter.notifyDataSetChanged()
             updateChrome()
         }
     }
 
     private fun save() {
-        PieStore.replaceAll(this, apps.map { it.componentName.flattenToString() })
+        PieStore.replaceAll(this, entries.map { it.component })
         updateChrome()
     }
 
     private fun updateChrome() {
-        emptyView.visibility = if (apps.isEmpty()) View.VISIBLE else View.GONE
-        addButton.isEnabled = apps.size < PieStore.MAX_APPS
+        emptyView.visibility = if (entries.isEmpty()) View.VISIBLE else View.GONE
+        addButton.isEnabled = entries.size < PieStore.MAX_APPS
     }
 
     /** A searchable list of the apps not on the pie yet; tapping one adds it to the end. */
     private fun pickApp() {
-        if (apps.size >= PieStore.MAX_APPS) {
+        if (entries.size >= PieStore.MAX_APPS) {
             Toast.makeText(this, getString(R.string.pie_full, PieStore.MAX_APPS), Toast.LENGTH_SHORT).show()
             return
         }
@@ -124,11 +130,11 @@ class PieAppsActivity : BaseActivity() {
         FontEngine.applyTo(view)
         val search = view.findViewById<TextInputEditText>(R.id.searchInput)
         val list = view.findViewById<RecyclerView>(R.id.appList)
-        val onPie = apps.map { it.key }.toSet()
+        val onPie = entries.mapNotNull { it.app?.key }.toSet()
         val candidates = installed.filter { it.key !in onPie }
         val pickerAdapter = AppListAdapter(scope = lifecycleScope, onClick = { app ->
-            apps += app
-            adapter.notifyItemInserted(apps.size - 1)
+            entries += PieStore.Entry(app.componentName.flattenToString(), app)
+            adapter.notifyItemInserted(entries.size - 1)
             save()
             sheet.dismiss()
         })
@@ -154,10 +160,11 @@ class PieAppsActivity : BaseActivity() {
         inner class VH(view: View) : RecyclerView.ViewHolder(view) {
             val icon: ImageView = view.findViewById(R.id.appIcon)
             val label: TextView = view.findViewById(R.id.appLabel)
+            val warning: View = view.findViewById(R.id.warningIcon)
             val remove: View = view.findViewById(R.id.removeButton)
         }
 
-        override fun getItemCount() = apps.size
+        override fun getItemCount() = entries.size
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
             val view = LayoutInflater.from(parent.context).inflate(R.layout.item_pie_app, parent, false)
@@ -166,21 +173,23 @@ class PieAppsActivity : BaseActivity() {
         }
 
         override fun onBindViewHolder(holder: VH, position: Int) {
-            val app = apps[position]
-            holder.label.text = app.label
-            holder.icon.setImageDrawable(IconCache.cached(app))
-            if (IconCache.cached(app) == null) {
+            val entry = entries[position]
+            val app = entry.app
+            holder.label.text = app?.label ?: PieStore.nameOfMissing(entry.component, gestures)
+            holder.warning.isVisible = app == null
+            holder.icon.setImageDrawable(if (app == null) packageManager.defaultActivityIcon else IconCache.cached(app))
+            if (app != null && IconCache.cached(app) == null) {
                 lifecycleScope.launch {
                     val icon = withContext(Dispatchers.IO) { IconCache.load(this@PieAppsActivity, app) }
-                    if (holder.bindingAdapterPosition in apps.indices && apps[holder.bindingAdapterPosition].key == app.key) {
+                    if (entries.getOrNull(holder.bindingAdapterPosition)?.app?.key == app.key) {
                         holder.icon.setImageDrawable(icon)
                     }
                 }
             }
             holder.remove.setOnClickListener {
                 val index = holder.bindingAdapterPosition
-                if (index !in apps.indices) return@setOnClickListener
-                apps.removeAt(index)
+                if (index !in entries.indices) return@setOnClickListener
+                entries.removeAt(index)
                 notifyItemRemoved(index)
                 save()
             }

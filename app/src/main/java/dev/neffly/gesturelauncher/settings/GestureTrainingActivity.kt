@@ -12,7 +12,6 @@ import android.view.View
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.isVisible
@@ -36,8 +35,8 @@ import dev.neffly.gesturelauncher.drawer.AppRepository
 import dev.neffly.gesturelauncher.search.SearchScoring
 import dev.neffly.gesturelauncher.ui.BaseActivity
 import dev.neffly.gesturelauncher.ui.GestureCanvasView
+import dev.neffly.gesturelauncher.ui.GlassDialog
 import dev.neffly.gesturelauncher.ui.StrokePreviewView
-import dev.neffly.gesturelauncher.ui.showWithFont
 import dev.neffly.gesturelauncher.unistroke.GestureTemplate
 import dev.neffly.gesturelauncher.unistroke.OneDollarRecognizer
 import java.util.UUID
@@ -311,11 +310,11 @@ class GestureTrainingActivity : BaseActivity() {
             val first = GestureTemplate("first", strokes[0].toPt(), strokeSubLengths[0].size)
             val score = OneDollarRecognizer.recognize(pts, listOf(first), subStrokeLengths.size).score
             if (score < CONSISTENCY_MIN) {
-                AlertDialog.Builder(this)
+                GlassDialog(this)
                     .setMessage(R.string.strokes_differ)
                     .setPositiveButton(R.string.redo_attempt) { _, _ -> canvas.clearStroke() }
                     .setNegativeButton(R.string.keep) { _, _ -> acceptStroke(points, subStrokeLengths) }
-                    .showWithFont()
+                    .show()
                 return
             }
         }
@@ -344,11 +343,11 @@ class GestureTrainingActivity : BaseActivity() {
         }
         view.findViewById<TextView>(R.id.confirmMessage).text = message
 
-        AlertDialog.Builder(this)
+        GlassDialog(this)
             .setView(view)
             .setPositiveButton(if (collisionLabel != null) R.string.save_anyway else R.string.save) { _, _ -> doSave() }
             .setNegativeButton(R.string.cancel, null) // stays at 3 strokes; user can Redo
-            .showWithFont()
+            .show()
     }
 
     /** Returns the label of an existing gesture the new strokes strongly match, or null. */

@@ -6,6 +6,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Switch
 import android.widget.TextView
@@ -16,7 +17,8 @@ import dev.neffly.gesturelauncher.R
 import kotlin.math.roundToInt
 
 /**
- * One row of the settings screen: a title, a subtitle, and for an on/off setting a switch.
+ * One row of a settings screen: an optional icon, a title, a subtitle, and for an on/off setting a
+ * switch.
  *
  * One view rather than a block of nested layouts per row, so the screen's layout is a list of
  * settings instead of twenty copies of the same markup, and the two things every row does the
@@ -64,6 +66,10 @@ class SettingsRow @JvmOverloads constructor(
             subtitle.text = getText(R.styleable.SettingsRow_subtitle)
             if (hasValue(R.styleable.SettingsRow_subtitleMaxLines)) {
                 subtitle.maxLines = getInt(R.styleable.SettingsRow_subtitleMaxLines, Int.MAX_VALUE)
+            }
+            findViewById<ImageView>(R.id.settingsRowIcon).apply {
+                setImageDrawable(getDrawable(R.styleable.SettingsRow_icon))
+                isVisible = drawable != null
             }
             hasSwitch = getBoolean(R.styleable.SettingsRow_switchable, false)
         }

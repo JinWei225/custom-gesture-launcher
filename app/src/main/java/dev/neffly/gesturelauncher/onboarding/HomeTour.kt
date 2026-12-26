@@ -17,7 +17,7 @@ import dev.neffly.gesturelauncher.data.Prefs
 import dev.neffly.gesturelauncher.settings.GestureActionChooserActivity
 import dev.neffly.gesturelauncher.settings.GestureSettingsActivity
 import dev.neffly.gesturelauncher.settings.PieAppsActivity
-import dev.neffly.gesturelauncher.settings.SettingsHubActivity
+import dev.neffly.gesturelauncher.settings.SearchSettingsActivity
 import dev.neffly.gesturelauncher.ui.overrideNextTransition
 
 /**
@@ -97,8 +97,8 @@ class HomeTour(
                 withEmphasis(R.string.tour_anywhere_body, R.string.tour_anywhere_hold),
                 Tour.Choice(R.string.tour_set_up, Tour.Move.Open(resume = true) {
                     activity.startActivity(
-                        Intent(activity, SettingsHubActivity::class.java)
-                            .putExtra(SettingsHubActivity.EXTRA_HIGHLIGHT, SettingsHubActivity.HIGHLIGHT_QUICK_SEARCH)
+                        Intent(activity, SearchSettingsActivity::class.java)
+                            .putExtra(SearchSettingsActivity.EXTRA_HIGHLIGHT, SearchSettingsActivity.HIGHLIGHT_QUICK_SEARCH)
                     )
                     activity.overrideNextTransition()
                 }),

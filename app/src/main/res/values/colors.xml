@@ -117,6 +117,8 @@
 
     <color name="glass_veil">#8CFCF8F0</color>
     <color name="glass_veil_flat">#DBFCF8F0</color>
+    <!-- A dialog's: it sits on a page of text, which would read through the veil above. -->
+    <color name="glass_dialog_flat">#F7FCF8F0</color>
     <!-- Opaque on purpose: the header's alpha is driven in code, from translucent at rest to
          mostly solid once the list has scrolled under it. -->
     <color name="glass_header">#FFFFFDF8</color>

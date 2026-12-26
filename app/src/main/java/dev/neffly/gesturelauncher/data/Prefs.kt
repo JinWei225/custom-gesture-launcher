@@ -2,6 +2,7 @@ package dev.neffly.gesturelauncher.data
 
 import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
+import dev.neffly.gesturelauncher.search.CommandKind
 import dev.neffly.gesturelauncher.search.MapSearch
 import dev.neffly.gesturelauncher.search.WebSearch
 import dev.neffly.gesturelauncher.ui.PieMenuView
@@ -29,6 +30,7 @@ object Prefs {
     private const val KEY_FONT_SCALE = "font_scale"
     private const val KEY_SEARCH_ENGINE = "search_engine"
     private const val KEY_MAPS_APP = "maps_app"
+    private const val KEY_COMMANDS_OFF = "commands_off"
     private const val KEY_QUICK_SEARCH = "quick_search_enabled"
     private const val KEY_VOICE_WORDS = "voice_words"
     private const val KEY_VOICE = "voice_enabled"
@@ -102,7 +104,8 @@ object Prefs {
         prefs(context).edit().putBoolean(KEY_AUTO_KEYBOARD, value).apply()
     }
 
-    /** Buzz on a successful home-screen gesture match (default ON). */
+    /** Buzz on a successful home-screen gesture match, and as the finger moves over the pie and
+     *  launches from it (default ON). */
     fun hapticFeedback(context: Context): Boolean =
         prefs(context).getBoolean(KEY_HAPTIC_FEEDBACK, true)
 
@@ -167,6 +170,18 @@ object Prefs {
 
     fun setMapsApp(context: Context, value: MapSearch.App) {
         prefs(context).edit().putString(KEY_MAPS_APP, value.name).apply()
+    }
+
+    /** The search bar's commands the user has left on (default all). What is stored is the ones
+     *  turned off, so a command added in an update starts on. */
+    fun commands(context: Context): Set<CommandKind> {
+        val off = prefs(context).getStringSet(KEY_COMMANDS_OFF, null).orEmpty()
+        return CommandKind.entries.filterNotTo(LinkedHashSet()) { it.name in off }
+    }
+
+    fun setCommands(context: Context, on: Set<CommandKind>) {
+        val off = (CommandKind.ALL - on).mapTo(HashSet()) { it.name }
+        prefs(context).edit().putStringSet(KEY_COMMANDS_OFF, off).apply()
     }
 
     /** Master switch for the floating quick-search window (default OFF — turning it on is what

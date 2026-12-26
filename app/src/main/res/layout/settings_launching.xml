@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launching page's rows. Which of them apply follows from the launch style (LaunchingSettingsActivity). -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <dev.neffly.gesturelauncher.ui.SettingsRow
+        android:id="@+id/launchStyleRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:title="@string/launch_style_title" />
+
+    <dev.neffly.gesturelauncher.ui.SettingsRow
+        android:id="@+id/pieAppsRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:title="@string/pie_apps_title" />
+
+    <dev.neffly.gesturelauncher.ui.SettingsRow
+        android:id="@+id/gesturesRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:title="@string/settings_title" />
+
+    <dev.neffly.gesturelauncher.ui.SettingsRow
+        android:id="@+id/sensitivityRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:title="@string/gesture_sensitivity_title"
+        app:subtitle="@string/sensitivity_row_subtitle" />
+
+</merge>

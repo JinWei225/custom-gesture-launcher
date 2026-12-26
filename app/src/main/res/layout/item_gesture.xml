@@ -30,7 +30,7 @@
         android:layout_width="20dp"
         android:layout_height="20dp"
         android:layout_marginStart="8dp"
-        android:contentDescription="@string/gesture_app_missing"
+        android:contentDescription="@string/app_missing"
         android:src="@drawable/ic_warning"
         android:visibility="gone" />
 

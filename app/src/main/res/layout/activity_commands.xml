@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A switch for each of search's commands (CommandsActivity). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        app:navigationIcon="@drawable/ic_arrow_back"
+        app:title="@string/commands_title" />
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="24dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="20dp"
+                android:paddingVertical="8dp"
+                android:text="@string/commands_explainer"
+                android:textAppearance="?attr/textAppearanceBodyMedium"
+                android:textColor="?attr/colorOnSurfaceVariant" />
+
+            <dev.neffly.gesturelauncher.ui.SettingsRow
+                android:id="@+id/eventRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:title="@string/command_event"
+                app:subtitle="@string/command_event_example"
+                app:switchable="true" />
+
+            <dev.neffly.gesturelauncher.ui.SettingsRow
+                android:id="@+id/timerRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:title="@string/command_timer"
+                app:subtitle="@string/command_timer_example"
+                app:switchable="true" />
+
+            <dev.neffly.gesturelauncher.ui.SettingsRow
+                android:id="@+id/alarmRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:title="@string/command_alarm"
+                app:subtitle="@string/command_alarm_example"
+                app:switchable="true" />
+
+            <dev.neffly.gesturelauncher.ui.SettingsRow
+                android:id="@+id/webRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:title="@string/command_web"
+                app:subtitle="@string/command_web_example"
+                app:switchable="true" />
+
+            <dev.neffly.gesturelauncher.ui.SettingsRow
+                android:id="@+id/mapRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:title="@string/command_map"
+                app:subtitle="@string/command_map_example"
+                app:switchable="true" />
+
+            <dev.neffly.gesturelauncher.ui.SettingsRow
+                android:id="@+id/askRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:title="@string/command_ask"
+                app:subtitle="@string/command_ask_example"
+                app:switchable="true" />
+
+        </LinearLayout>
+
+    </androidx.core.widget.NestedScrollView>
+
+</LinearLayout>

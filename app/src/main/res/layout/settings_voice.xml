@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The voice page's rows (VoiceSettingsActivity). -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <dev.neffly.gesturelauncher.ui.SettingsRow
+        android:id="@+id/voiceRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:title="@string/voice_search"
+        app:subtitle="@string/voice_search_subtitle"
+        app:switchable="true" />
+
+    <dev.neffly.gesturelauncher.ui.SettingsRow
+        android:id="@+id/voiceOnAssistRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:title="@string/voice_on_assist"
+        app:subtitle="@string/voice_on_assist_subtitle"
+        app:switchable="true" />
+
+    <dev.neffly.gesturelauncher.ui.SettingsRow
+        android:id="@+id/voiceWordsRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:title="@string/voice_words"
+        app:subtitleMaxLines="1" />
+
+</merge>

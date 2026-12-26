@@ -34,7 +34,7 @@ class PushToTalk(private val activity: ComponentActivity, private val caption: T
         override fun onResult(candidates: List<String>) {
             hide()
             val apps = AppRepository.cachedOrPrime(activity)
-            when (val resolved = VoiceQuery.resolve(candidates, apps, Prefs.voiceWords(activity))) {
+            when (val resolved = VoiceQuery.resolve(candidates, apps, Prefs.voiceWords(activity), Prefs.commands(activity))) {
                 is VoiceQuery.Resolution.Launch -> AppRepository.launch(activity, resolved.app)
                 is VoiceQuery.Resolution.Perform -> Commands.open(activity, resolved.command)
                 is VoiceQuery.Resolution.Search -> {

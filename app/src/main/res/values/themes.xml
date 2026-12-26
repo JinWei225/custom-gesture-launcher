@@ -67,6 +67,8 @@
         <item name="android:windowLightStatusBar">@bool/light_system_bars</item>
         <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">@bool/light_system_bars</item>
 
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.GestureLauncher.Dialog</item>
+
         <!-- Roomy rows, for the screens that have room. See values/attrs.xml. -->
         <item name="searchRowMinHeight">60dp</item>
         <item name="searchRowIconSize">40dp</item>
@@ -217,6 +219,33 @@
         <item name="boxBackgroundColor">@android:color/transparent</item>
         <item name="hintEnabled">false</item>
         <item name="hintAnimationEnabled">false</item>
+    </style>
+
+    <!-- Every dialog (ui/GlassDialog.kt, which paints the glass card itself): a title the size of
+         the guide pop-ups' rather than a page heading, and the action to take as a filled pill. -->
+    <style name="ThemeOverlay.GestureLauncher.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="materialAlertDialogTitleTextStyle">@style/TextAppearance.GestureLauncher.DialogTitle</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.GestureLauncher.DialogButton.Positive</item>
+    </style>
+
+    <style name="TextAppearance.GestureLauncher.DialogTitle" parent="MaterialAlertDialog.Material3.Title.Text">
+        <item name="android:textSize">20sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Widget.GestureLauncher.DialogButton.Positive" parent="Widget.Material3.Button">
+        <item name="android:layout_marginStart">8dp</item>
+    </style>
+
+    <!-- A text field inside a dialog: a rounded pane of the same glass, with no outline. -->
+    <style name="Widget.GestureLauncher.DialogField" parent="Widget.Material3.TextInputLayout.FilledBox">
+        <item name="boxBackgroundColor">@color/glass_fill</item>
+        <item name="boxStrokeWidth">0dp</item>
+        <item name="boxStrokeWidthFocused">0dp</item>
+        <item name="boxCornerRadiusTopStart">16dp</item>
+        <item name="boxCornerRadiusTopEnd">16dp</item>
+        <item name="boxCornerRadiusBottomStart">16dp</item>
+        <item name="boxCornerRadiusBottomEnd">16dp</item>
     </style>
 
 </resources>

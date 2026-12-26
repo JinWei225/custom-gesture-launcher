@@ -64,6 +64,7 @@
          wallpaper_glass_* pair is intentionally absent here, being theme-invariant. -->
     <color name="glass_veil">#730E1218</color>
     <color name="glass_veil_flat">#D10E1218</color>
+    <color name="glass_dialog_flat">#F5161B22</color>
     <color name="glass_header">#FF141A21</color>
     <color name="glass_fill">#24FFFFFF</color>
     <color name="glass_stroke">#47FFFFFF</color>

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The search page's rows (SearchSettingsActivity). Maps app is shown only when Waze is installed: with
+     Google Maps alone there is nothing to choose. -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <dev.neffly.gesturelauncher.ui.SettingsRow
+        android:id="@+id/commandsRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:title="@string/commands_title" />
+
+    <dev.neffly.gesturelauncher.ui.SettingsRow
+        android:id="@+id/quicklinksRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:title="@string/quicklinks_title" />
+
+    <dev.neffly.gesturelauncher.ui.SettingsRow
+        android:id="@+id/searchEngineRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:title="@string/menu_search_engine" />
+
+    <dev.neffly.gesturelauncher.ui.SettingsRow
+        android:id="@+id/mapsAppRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:visibility="gone"
+        app:title="@string/menu_maps_app" />
+
+    <dev.neffly.gesturelauncher.ui.SettingsRow
+        android:id="@+id/autoKeyboardRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:title="@string/menu_auto_keyboard"
+        app:subtitle="@string/auto_keyboard_row_subtitle"
+        app:switchable="true" />
+
+    <dev.neffly.gesturelauncher.ui.SettingsRow
+        android:id="@+id/quickSearchRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:title="@string/menu_quick_search"
+        app:subtitle="@string/quick_search_row_subtitle"
+        app:switchable="true" />
+
+    <dev.neffly.gesturelauncher.ui.SettingsRow
+        android:id="@+id/quickSearchTriggerRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:title="@string/quick_search_trigger" />
+
+</merge>

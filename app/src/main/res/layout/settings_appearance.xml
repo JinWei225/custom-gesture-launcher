@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The appearance page's rows (AppearanceSettingsActivity). -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <dev.neffly.gesturelauncher.ui.SettingsRow
+        android:id="@+id/themeRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:title="@string/menu_theme" />
+
+    <dev.neffly.gesturelauncher.ui.SettingsRow
+        android:id="@+id/fontRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:title="@string/menu_font" />
+
+    <dev.neffly.gesturelauncher.ui.SettingsRow
+        android:id="@+id/fontScaleRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:title="@string/menu_font_size" />
+
+</merge>

@@ -1,11 +1,6 @@
 package dev.neffly.gesturelauncher.drawer
 
 import android.content.Intent
-import android.content.pm.ApplicationInfo
-import android.content.pm.LauncherApps
-import android.content.pm.ShortcutInfo
-import android.graphics.drawable.Drawable
-import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -14,8 +9,6 @@ import android.view.View
 import android.view.animation.DecelerateInterpolator
 import android.view.inputmethod.EditorInfo
 import android.widget.TextView
-import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
@@ -30,7 +23,6 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.textfield.TextInputEditText
 import dev.neffly.gesturelauncher.R
-import dev.neffly.gesturelauncher.data.AppTagStore
 import dev.neffly.gesturelauncher.data.Prefs
 import dev.neffly.gesturelauncher.launch.FloatingWindow
 import dev.neffly.gesturelauncher.search.Clipboard
@@ -43,11 +35,10 @@ import dev.neffly.gesturelauncher.ui.AlphabetIndexView
 import dev.neffly.gesturelauncher.ui.BaseActivity
 import dev.neffly.gesturelauncher.ui.FontEngine
 import dev.neffly.gesturelauncher.ui.Glass
-import dev.neffly.gesturelauncher.ui.GlassMenu
+import dev.neffly.gesturelauncher.ui.PullToCloseLayout
 import dev.neffly.gesturelauncher.ui.SwipeToFloat
 import dev.neffly.gesturelauncher.ui.overrideNextTransition
 import dev.neffly.gesturelauncher.ui.overrideOwnTransitions
-import dev.neffly.gesturelauncher.ui.showWithFont
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -75,7 +66,7 @@ class AppDrawerActivity : BaseActivity() {
     // May be invoked from the LauncherApps callback thread — hop to the main thread first.
     private val onAppsChanged: () -> Unit = { runOnUiThread { loadApps() } }
 
-    private lateinit var drawerRoot: View
+    private lateinit var drawerRoot: PullToCloseLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -122,6 +113,9 @@ class AppDrawerActivity : BaseActivity() {
 
         appList = findViewById(R.id.appList)
         appList.layoutManager = LinearLayoutManager(this)
+        // The window's own close animation carries on from wherever the pull left the drawer.
+        drawerRoot.list = appList
+        drawerRoot.onClose = ::finish
         val headerPanel = findViewById<View>(R.id.headerPanel)
         val headerDivider = findViewById<View>(R.id.headerDivider)
         appList.addOnScrollListener(object : RecyclerView.OnScrollListener() {
@@ -137,7 +131,7 @@ class AppDrawerActivity : BaseActivity() {
         adapter = AppListAdapter(
             scope = lifecycleScope,
             onClick = { app -> launchAndClearSearch(app) },
-            onLongClick = { app, anchor -> showAppMenu(app, anchor) },
+            onLongClick = AppMenu(this, endClearanceDp = INDEX_CLEARANCE_DP)::show,
             onSettingsClick = { openSettings(); clearSearch() },
             onCalculationClick = { calculation -> open(calculation) },
             onTimeClick = { time -> open(time) },
@@ -365,111 +359,10 @@ class AppDrawerActivity : BaseActivity() {
         (appList.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(target, 0)
     }
 
-    private fun showAppMenu(app: AppInfo, anchor: View) {
-        lifecycleScope.launch {
-            // Binder calls and a shortcut-icon decode each: off the main thread, so the menu
-            // doesn't stutter before it appears.
-            val details = withContext(Dispatchers.IO) { menuDetails(app) }
-            // The row may have scrolled away or the drawer closed while they loaded.
-            if (anchor.isAttachedToWindow) showAppMenu(app, anchor, details)
-        }
-    }
-
-    /** What the long-press menu shows beyond the fixed rows: whether to offer Uninstall, and the
-     *  app's shortcuts with their icons. Blocking. */
-    private class MenuDetails(val isSystemApp: Boolean, val shortcuts: List<Pair<ShortcutInfo, Drawable?>>)
-
-    private fun menuDetails(app: AppInfo): MenuDetails {
-        // Everything here goes through the entry's own profile: the same package can be installed
-        // in both, and asking the personal profile about a work row answers for the wrong copy.
-        val launcherApps = getSystemService(LauncherApps::class.java)
-        val isSystemApp = runCatching {
-            launcherApps.getApplicationInfo(app.packageName, 0, app.user).flags and
-                ApplicationInfo.FLAG_SYSTEM != 0
-        }.getOrDefault(false)
-        val shortcuts = AppShortcutHelper.queryShortcuts(this, app.packageName, app.user)
-            .map { it to AppShortcutHelper.icon(this, it) }
-        return MenuDetails(isSystemApp, shortcuts)
-    }
-
-    private fun showAppMenu(app: AppInfo, anchor: View, details: MenuDetails) {
-        val items = buildList {
-            add(GlassMenu.item(anchor, R.string.app_info, R.drawable.ic_info) { openAppInfo(app) })
-            add(GlassMenu.item(anchor, R.string.add_alias, R.drawable.ic_label) { editLabel(app) })
-            if (!details.isSystemApp) {
-                add(GlassMenu.item(anchor, R.string.uninstall, R.drawable.ic_delete, destructive = true) {
-                    uninstall(app)
-                })
-            }
-            for ((shortcut, icon) in details.shortcuts) {
-                // Both labels are nullable in the platform API, and a row with nothing to read is
-                // worse than no row.
-                val label = shortcut.longLabel ?: shortcut.shortLabel ?: continue
-                // A shortcut's own icon is a picture and keeps its colours; one without gets the
-                // same glyph treatment as the rows above.
-                add(
-                    GlassMenu.Item(
-                        label,
-                        icon ?: ContextCompat.getDrawable(this@AppDrawerActivity, R.drawable.ic_arrow_forward),
-                        tintIcon = icon == null
-                    ) { AppShortcutHelper.launch(this@AppDrawerActivity, shortcut) }
-                )
-            }
-        }
-        GlassMenu.show(anchor, items, xOffsetDp = MENU_INSET_DP, endClearanceDp = INDEX_CLEARANCE_DP)
-    }
-
-    private fun editLabel(app: AppInfo) {
-        val view = layoutInflater.inflate(R.layout.dialog_app_label, null)
-        val input = view.findViewById<TextInputEditText>(R.id.labelInput)
-        input.setText(app.tag.orEmpty())
-        input.setSelection(input.text?.length ?: 0)
-
-        val builder = AlertDialog.Builder(this)
-            .setTitle(R.string.app_alias_title)
-            .setView(view)
-            .setPositiveButton(R.string.save) { _, _ ->
-                val text = input.text?.toString()?.trim().orEmpty()
-                if (text.isEmpty()) {
-                    AppTagStore.clearTag(this, app.packageName)
-                } else {
-                    AppTagStore.setTag(this, app.packageName, text)
-                }
-                AppRepository.retag(this)
-            }
-            .setNegativeButton(R.string.cancel, null)
-        if (app.tag != null) {
-            builder.setNeutralButton(R.string.remove_alias) { _, _ ->
-                AppTagStore.clearTag(this, app.packageName)
-                AppRepository.retag(this)
-            }
-        }
-        builder.showWithFont()
-    }
-
-    private fun openAppInfo(app: AppInfo) {
-        runCatching {
-            getSystemService(LauncherApps::class.java)
-                .startAppDetailsActivity(app.componentName, app.user, null, null)
-        }.onFailure { Toast.makeText(this, it.message, Toast.LENGTH_SHORT).show() }
-    }
-
-    /** EXTRA_USER is what makes the uninstaller act on a work row's copy rather than this
-     *  profile's; it accepts any of the caller's own profiles. */
-    private fun uninstall(app: AppInfo) {
-        val uri = Uri.parse("package:${app.packageName}")
-        runCatching {
-            startActivity(Intent(Intent.ACTION_DELETE, uri).putExtra(Intent.EXTRA_USER, app.user))
-        }.onFailure { Toast.makeText(this, it.message, Toast.LENGTH_SHORT).show() }
-    }
-
     companion object {
         /** Drives the slide *in*. The slide out is @anim/drawer_slide_out, whose duration this
          *  is kept equal to. */
         private const val SLIDE_DURATION_MS = 260L
-
-        /** The app menu's start edge sits in from the row's, under the label rather than the icon. */
-        private const val MENU_INSET_DP = 20
 
         /** The alphabet rail's 28dp plus its 8dp margin, and a little air beyond. */
         private const val INDEX_CLEARANCE_DP = 48

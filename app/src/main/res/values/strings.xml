@@ -11,7 +11,10 @@
     <string name="app_info">App info</string>
     <string name="uninstall">Uninstall</string>
     <string name="add_alias">Add alias</string>
+    <string name="edit_alias">Edit alias</string>
     <string name="app_alias_title">App alias</string>
+    <string name="app_alias_explainer">A short name you can type to find %1$s in search.</string>
+    <string name="app_alias_label">Alias</string>
     <string name="app_alias_hint">e.g. tng</string>
     <string name="remove_alias">Remove alias</string>
 
@@ -100,7 +103,7 @@
     <string name="change_app">Change app</string>
     <string name="edit_url">Edit URL</string>
     <string name="gesture_deleted">Gesture deleted</string>
-    <string name="gesture_app_missing">App not installed</string>
+    <string name="app_missing">App not installed</string>
     <string name="undo">Undo</string>
 
     <string name="gesture_action_chooser_title">New gesture</string>
@@ -154,26 +157,77 @@
     <string name="menu_import">Import backup</string>
     <string name="export_success">Backup saved</string>
     <string name="export_failed">Couldn\'t save backup</string>
-    <string name="import_invalid_file">This doesn\'t look like a valid Gessearch Launcher backup file.</string>
+    <string name="import_failed">Couldn\'t import that file</string>
+    <string name="import_invalid_file">It doesn\'t look like a Gessearch Launcher backup. Nothing has been changed.</string>
     <string name="import_confirm_title">Import backup</string>
-    <string name="import_confirm_message">%1$d gesture(s) and %2$d app alias(es) found in this file.\n\nHow should it be applied?</string>
-    <string name="import_replace">Replace all</string>
-    <string name="import_merge">Merge</string>
+    <!-- The backup's date, then a list such as "12 gestures, 3 notes". -->
+    <string name="import_contents">Saved on %1$s, with %2$s.</string>
+    <string name="import_only_settings">settings only</string>
+    <plurals name="import_gestures">
+        <item quantity="one">%1$d gesture</item>
+        <item quantity="other">%1$d gestures</item>
+    </plurals>
+    <plurals name="import_pie_apps">
+        <item quantity="one">%1$d pie app</item>
+        <item quantity="other">%1$d pie apps</item>
+    </plurals>
+    <plurals name="import_aliases">
+        <item quantity="one">%1$d app alias</item>
+        <item quantity="other">%1$d app aliases</item>
+    </plurals>
+    <plurals name="import_notes">
+        <item quantity="one">%1$d note</item>
+        <item quantity="other">%1$d notes</item>
+    </plurals>
+    <plurals name="import_quicklinks">
+        <item quantity="one">%1$d quicklink</item>
+        <item quantity="other">%1$d quicklinks</item>
+    </plurals>
+    <plurals name="import_voice_words">
+        <item quantity="one">%1$d voice word</item>
+        <item quantity="other">%1$d voice words</item>
+    </plurals>
+    <string name="import_merge">Add to what I have</string>
+    <string name="import_merge_detail">Keeps everything here, including your settings. If an item is in both, the backup\'s version is used.</string>
+    <string name="import_replace">Replace everything</string>
+    <string name="import_replace_detail">Deletes your current gestures, pie apps, aliases, notes, quicklinks and voice words, then uses the backup\'s, along with its settings. This can\'t be undone.</string>
     <string name="import_result_title">Import complete</string>
-    <string name="import_result_message">Imported %1$d gesture(s) and %2$d app alias(es).</string>
-    <string name="import_result_missing_apps">\n\n⚠ %1$d gesture(s) point to apps not installed on this device:\n%2$s</string>
+    <string name="import_merged">The backup was added to what you had. Your settings haven\'t changed.</string>
+    <string name="import_replaced">Your launcher now matches the backup.</string>
+    <plurals name="import_pie_overflow">
+        <item quantity="one">The pie holds up to %1$d apps, so %2$d was left out.</item>
+        <item quantity="other">The pie holds up to %1$d apps, so %2$d were left out.</item>
+    </plurals>
+    <string name="missing_apps_title">Apps not installed</string>
+    <string name="missing_apps_message">These items in the backup are for apps you don\'t have. Tick the ones to import anyway. They start working once you install the app.</string>
+    <string name="missing_apps_gestures">Gestures</string>
+    <string name="missing_apps_import">Import</string>
+    <string name="missing_apps_none">Skip all</string>
     <string name="ok">OK</string>
 
     <string name="settings_hub_title">Settings</string>
+    <!-- The settings pages: name, and what is in it. -->
+    <string name="section_launching">Launching apps</string>
+    <string name="section_launching_subtitle">Gestures or pie, and how they work</string>
+    <string name="section_home">Home screen</string>
+    <string name="section_home_subtitle">Widgets page, notes page, haptic feedback</string>
+    <string name="section_search">Search</string>
+    <string name="section_search_subtitle">Commands, quicklinks, keyboard, floating search</string>
+    <string name="section_voice">Voice</string>
+    <string name="section_voice_subtitle">Voice search and your own words</string>
+    <string name="section_appearance">Appearance</string>
+    <string name="section_appearance_subtitle">Theme, font, font size</string>
     <string name="section_backup">Backup</string>
+    <string name="section_backup_subtitle">Export or import everything</string>
+    <string name="section_system">System</string>
+    <string name="section_system_subtitle">Default launcher, battery, tips</string>
     <string name="gestures_row_subtitle">%1$d saved</string>
-    <string name="export_row_subtitle">Save gestures, aliases and settings to a file</string>
+    <string name="export_row_subtitle">Save gestures, notes and settings to a file</string>
     <string name="import_row_subtitle">Restore from a backup file</string>
     <string name="about_version">Gessearch Launcher v%1$s</string>
 
-    <string name="section_general">General</string>
     <string name="auto_keyboard_row_subtitle">Show the keyboard when the drawer opens</string>
-    <string name="haptic_feedback_row_subtitle">Vibrate when a gesture is recognized</string>
+    <string name="haptic_feedback_row_subtitle">Vibrate for gestures and the pie menu</string>
     <string name="menu_theme">Theme</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
@@ -197,7 +251,6 @@
     <string name="battery_exempt">Unrestricted — stays loaded</string>
     <string name="battery_optimized">Restricted — the drawer may open slowly</string>
 
-    <string name="section_search">Search</string>
     <string name="menu_search_engine">Search engine</string>
     <string name="menu_maps_app">Maps app</string>
     <string name="maps_google">Google Maps</string>
@@ -232,6 +285,7 @@
     <string name="voice_on_assist_subtitle">Skip the tap on the mic</string>
     <string name="voice_words">Voice words</string>
     <string name="voice_words_none">Names voice search keeps mishearing</string>
+    <string name="voice_words_label">Words and names</string>
     <string name="voice_words_hint">e.g. Ollama</string>
     <string name="voice_words_cleared">Voice words cleared</string>
     <string name="widgets_page">Widgets page</string>
@@ -307,13 +361,13 @@
     <string name="tour_first_gesture_title">Teach your first gesture</string>
     <string name="tour_first_gesture_body">Pick what it should do, draw the shape three times, and save. Then draw it here whenever you like.\n\nYou can replay this tour from Settings.</string>
     <string name="tour_gestures_title">Your gestures</string>
-    <string name="tour_gestures_body">Add, redraw or delete gestures under Settings → Gestures.\n\nYou can replay this tour from Settings.</string>
+    <string name="tour_gestures_body">Add, redraw or delete gestures under Settings → Launching apps → Gestures.\n\nYou can replay this tour from Settings.</string>
     <string name="empty_canvas_title">No gestures yet</string>
     <string name="empty_canvas_body">Teach the launcher a shape: pick what it should do, then draw it three times.</string>
     <string name="quick_search_setup_title">Floating search</string>
     <string name="quick_search_setup_body">Turn this on, then tap Quick search trigger below to make Gessearch your digital assistant.</string>
     <string name="quick_search_on_title">Finding Settings from now on</string>
-    <string name="quick_search_on_body">A tap on the space at the bottom of the home screen now opens the floating bar. Swipe up from there for the full app list, and tap its ⚙ to come back here. You can also type settings in the bar.</string>
+    <string name="quick_search_on_body">A tap on the space at the bottom of the home screen now opens the floating bar. Swipe up from there for the full app list, and tap its ⚙ to get back to Settings. You can also type settings in the bar.</string>
     <string name="tour_replay">Show the tours again</string>
     <string name="tour_replay_subtitle">Replay the tips for every screen</string>
     <!-- The floating search bar's tour, on its first plain open. -->
@@ -334,7 +388,6 @@
     <string name="battery_level_charging">%1$d%%, charging</string>
 
     <!-- Launch style: gestures or the pie -->
-    <string name="section_launching">Launching apps</string>
     <string name="launch_style_title">Launch style</string>
     <string name="launch_style_gestures">Gestures — draw a shape</string>
     <string name="launch_style_pie">Pie — slide to an app in a ring</string>
@@ -356,6 +409,24 @@
     <string name="tour_first_pie_body">Pick the apps you open most. They\'ll sit in the ring in the order you choose.</string>
     <string name="tour_pie_apps_title">Your pie</string>
     <string name="tour_pie_apps_body">Add, remove and reorder its apps any time in settings.</string>
+
+    <!-- Search's commands, each of which can be turned off. -->
+    <string name="commands_title">Commands</string>
+    <string name="commands_all_on">All on</string>
+    <string name="commands_some_on">%1$d of %2$d on</string>
+    <string name="commands_explainer">Type one of these in search to use it. Turn off the ones you don\'t need, and search treats those words as ordinary text, typed or spoken.</string>
+    <string name="command_event">Event</string>
+    <string name="command_event_example">event dinner fri 7pm</string>
+    <string name="command_timer">Timer</string>
+    <string name="command_timer_example">timer 10 min pasta</string>
+    <string name="command_alarm">Alarm</string>
+    <string name="command_alarm_example">alarm 7:30am weekdays</string>
+    <string name="command_web">Web search</string>
+    <string name="command_web_example">web how tall is K2</string>
+    <string name="command_map">Maps</string>
+    <string name="command_map_example">map home</string>
+    <string name="command_ask">Ask AI</string>
+    <string name="command_ask_example">ask Claude to plan a trip</string>
 
     <!-- Quicklinks -->
     <string name="quicklinks_title">Quicklinks</string>

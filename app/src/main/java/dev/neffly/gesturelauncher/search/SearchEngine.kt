@@ -1,6 +1,7 @@
 package dev.neffly.gesturelauncher.search
 
 import android.content.Context
+import dev.neffly.gesturelauncher.data.Prefs
 import dev.neffly.gesturelauncher.data.Quicklink
 import dev.neffly.gesturelauncher.drawer.AppInfo
 
@@ -54,14 +55,16 @@ object SearchEngine {
             SearchResult.Time(TimeZones.title(context, it), TimeZones.detail(context, it))
         }
 
-    /** The action rows, when the query starts with a command keyword. Untoggled, as above: the
-     *  keyword is the opt-in, and nothing happens until a row is tapped. `ask` with no app named
-     *  has a row per installed assistant, so there can be several. */
+    /** The action rows, when the query starts with the keyword of a command the user has left on;
+     *  a command that is off is ordinary search text. `ask` with no app named has a row per
+     *  installed assistant, so there can be several. */
     fun commands(context: Context, query: String, apps: List<AppInfo>): List<SearchResult.Action> {
         val commands: List<Command> = Commands.parse(query)?.let { listOf(it) }
             ?: Assistants.parse(query, Assistants.installed(apps))
             ?: return emptyList()
-        return commands.map { SearchResult.Action(it, Commands.title(context, it), Commands.detail(context, it)) }
+        val on = Prefs.commands(context)
+        return commands.filter { it.kind in on }
+            .map { SearchResult.Action(it, Commands.title(context, it), Commands.detail(context, it)) }
     }
 
     private const val MIN_SETTINGS_QUERY = 3
