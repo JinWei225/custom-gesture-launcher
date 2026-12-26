@@ -15,6 +15,23 @@ persistence, min SDK 26 (Android 8.0+).
 > work-profile support) is solid, but some areas are still being polished — see [Known limitations](#known-limitations)
 > below and the repo's issues for what's tracked.
 
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="screenshots/home.jpg" width="200" alt="Home screen with the clock, date, battery and today's event"><br>Home screen</td>
+    <td align="center"><img src="screenshots/gesture.jpg" width="200" alt="A gesture being drawn on the home screen"><br>Draw a gesture</td>
+    <td align="center"><img src="screenshots/pie.jpg" width="200" alt="A ring of eight apps open on the home screen"><br>Or use the pie</td>
+    <td align="center"><img src="screenshots/floating-search.jpg" width="200" alt="The floating search bar with its one-tap command buttons"><br>Floating search</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/app-drawer.jpg" width="200" alt="The app drawer with its search box and alphabet index"><br>App drawer</td>
+    <td align="center"><img src="screenshots/widgets.jpg" width="200" alt="The widgets page with three widgets"><br>Widgets page</td>
+    <td align="center"><img src="screenshots/notes.jpg" width="200" alt="The notes page with three notes"><br>Notes page</td>
+    <td align="center"><img src="screenshots/settings.jpg" width="200" alt="The Settings menu with its seven pages"><br>Settings</td>
+  </tr>
+</table>
+
 ## Features
 
 - **Draw-to-launch**: a Protractor-variant $1 unistroke recognizer matches the shape you
