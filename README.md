@@ -1,19 +1,17 @@
 # Gessearch Launcher
 
-A minimal, speed-focused Android home-screen replacement. The home screen is your system wallpaper
-plus a clock, date, battery and today's calendar over an invisible canvas: draw a letter or shape
-and the mapped app launches instantly, or switch to the pie and slide to an app in a ring that
-opens under your finger. The space below the canvas always opens search on a tap, or the full app
-drawer on a swipe up, as a guaranteed fallback. A widgets page sits to the left of home and a notes
-page to the right.
+A minimal, fast Android home screen without a grid of icons. Draw a letter or shape and the app you
+linked to it opens instantly, or switch to the pie and slide to an app in a ring that opens under
+your finger. Your wallpaper stays in view, with just the clock, date, battery and today's calendar
+on top.
 
-Built from [`gesture-launcher-spec.md`](gesture-launcher-spec.md). Kotlin, classic Views/XML, JSON
-persistence, min SDK 26 (Android 8.0+).
+Tap the space at the bottom to search, or swipe up from it for all your apps. A widgets page sits to
+the left of home and a notes page to the right.
 
-> **Status:** actively developed as a personal daily-driver project, shared in case it's useful to
-> others. Core functionality (gesture recognition, the pie, app drawer, unified search, backup/restore,
-> work-profile support) is solid, but some areas are still being polished — see [Known limitations](#known-limitations)
-> below and the repo's issues for what's tracked.
+Works on Android 8.0 and newer.
+
+> **Status:** I use this every day and share it in case it's useful to others. The main features are
+> solid, but some areas are still being polished. See [Known limitations](#known-limitations).
 
 ## Screenshots
 
@@ -34,220 +32,130 @@ persistence, min SDK 26 (Android 8.0+).
 
 ## Features
 
-- **Draw-to-launch**: a Protractor-variant $1 unistroke recognizer matches the shape you
-  draw against your saved gestures, with no on-screen icons required. Shapes that need the finger
-  lifted, like an X, work too.
-- Gestures can also **open the app drawer**, **open a URL**, **open the floating search**, or pull
-  down **notifications** or **quick settings**, not just launch an app.
-- **Pie launch style**: prefer not to draw? Choose **Pie** under **Settings → Launching apps →
-  Launch style**. Touch the home screen and a ring of up to 12 apps you picked opens around your
-  finger; slide toward one and lift to open it, or lift in the middle to close the ring. You set
-  the order of the apps and the size of their icons.
-- A visible **halo trail** follows your finger while drawing, and haptic feedback (toggleable)
-  confirms a match or a pick from the pie.
-- **Unified search** over installed apps and your quicklinks, plus command rows: start with `event`,
-  `timer`, `alarm`, `web`, `map` or `ask` and a space, as in `timer 10 min pasta` or `event dinner
-  fri 7pm`, and the row hands it to the app that does it. Enter opens the top result whatever kind
-  it is. The `web` command searches on the engine picked in settings (Google, Bing, DuckDuckGo,
-  Brave Search or Ecosia). Any command you don't need can be turned off under **Settings → Search →
-  Commands**.
+### Opening apps
+
+- **Draw to launch**: teach the launcher a shape, then draw it on the home screen to open its app.
+  Shapes that need the finger lifted, like an X, work too. A trail follows your finger, and a small
+  vibration confirms a match (you can turn it off).
+- **More than apps**: a gesture can also open the app drawer, a web address, the floating search,
+  your notifications or quick settings.
+- **Adjustable sensitivity**: choose how strictly your drawing has to match, and try it out without
+  opening anything.
+- **Pie**: prefer not to draw? Touch the home screen and a ring of up to 12 apps you picked opens
+  around your finger. Slide toward one and lift to open it, or lift in the middle to close the ring.
+  You set the order of the apps and the size of their icons.
+- **App drawer**: all your apps from A to Z, with an alphabet strip for jumping to a letter. Pull it
+  down from the top to close it.
+- **App menu**: touch and hold an app, in the drawer or in the floating search's results, for its
+  info page, its own shortcuts, uninstalling it, or giving it an **alias**, a short name you can
+  type or say to find it.
+- **Floating windows**: swipe a search result right to open it in a floating window instead of full
+  screen, on phones that support it.
+- **Work profile** apps show up alongside your personal ones.
+
+### Search
+
+- **One box for everything**: find apps and quicklinks by name or alias, and press Enter to open the
+  top result.
+- **Commands**: start with one of these words and a space. You can turn off the ones you don't need
+  under **Settings → Search → Commands**.
+
+  | Type | To |
+  | --- | --- |
+  | `event dinner fri 7pm` | add a calendar event |
+  | `timer 10 min pasta` | set a timer |
+  | `alarm 7:30am weekdays` | set an alarm |
+  | `web how tall is K2` | search the web with Google, Bing, DuckDuckGo, Brave Search or Ecosia |
+  | `map KLCC` | search Google Maps, or Waze if you have it and pick it in settings |
+  | `map home`, `map work` | get directions to the home or work saved in your maps app |
+  | `ask Claude how tall is K2` | open a new chat in an AI app with your question typed in, ready to send |
+
+  `ask` works with Claude, Gemini, ChatGPT, Copilot, Perplexity, DeepSeek and Grok. Leave out the
+  name to choose from the ones you have installed.
+- **Instant answers**: type a sum (`12*12`, `20% of 50`) or a time question (`time in tokyo`,
+  `3pm est to tokyo`) and the answer appears at the top. Tap it to copy.
 - **Quicklinks**: save web addresses under **Settings → Search → Quicklinks** and open them from
   search by name, or by a short alias such as `gh`.
-- **Maps**: `map` searches Google Maps, or Waze when it is installed and picked in settings.
-  `map home` and `map work` start the route to the places saved in that app. By voice it opens
-  straight away: "take me home" starts the route, "navigate to KLCC" opens the app's results.
-- **Ask an AI app**: `ask Claude how tall is K2` opens a new chat in that app with the question
-  typed in and not sent; `ask …` with no app named offers every installed assistant (Claude,
-  Gemini, ChatGPT, Copilot, Perplexity, DeepSeek, Grok). By voice, "ask Claude …" opens it
-  straight away.
-- **Answers in the search box**: a sum (`12*12`, `20% of 50`) or a time-zone question (`time in
-  tokyo`, `3pm est to tokyo`, `tokyo to london`) is answered in a row pinned above the results;
-  tap it to copy. Zones can be named by city, country or abbreviation, straight from the
-  platform's tz database — nothing is fetched.
-- **Three home pages**: a **widgets** page to the left of home and a **notes** page to the right
-  (quick notes you type and send, kept by day). Either can be turned off in settings. Swipe
-  sideways along the space at the bottom of the home screen to move between them; its dots show
-  where you are. With both pages off, a small arrow marks that space instead.
-- **Pinned notes**: touch and hold a note and choose **Pin to notifications** to keep it in the
-  notification shade. Tap it there to open your notes, or use its **Unpin** button when you're done.
-- **Clock, date and today's events** over the wallpaper: tap the time for your alarms, the date for
-  your calendar, and the events line to let the launcher read today's calendar (optional).
-- **Floating search over any app**: the same search box, reachable from anywhere on the phone by
-  holding the power button (it registers as a digital assistant) or from a home-screen gesture.
+- **Floating search over any app**: hold the power button to search from anywhere on your phone.
   Buttons under the bar start an event, timer, alarm, web search or question for an AI app in one
   tap.
-- **Voice search**: hold the space at the bottom of the home screen and speak, or use
-  the mic in the floating search. "Open Spotify" opens the app straight away; anything else
-  ("set a timer for 10 minutes", "search for how tall is K2", "WhatsApp") lands in the search box
-  with its results ready to tap; speech that matches nothing becomes a web search. A slightly
-  misheard app name still opens the right app when one is clearly closest. Holding the
-  power button opens the floating search already listening. App names and aliases are what it
-  listens for, and **Settings → Voice → Voice words** adds names it keeps mishearing. Voice search,
-  and listening on the power button, can each be turned off there. Speech is turned
-  into text by the phone's own speech recognition service.
-- **Swipe a result right** to open it in a floating window instead of full screen — apps, actions
-  and web searches alike, on devices that support freeform windows.
-- Full **app drawer** with alphabet-index fast scroll, and a long-press menu with
-  app info, an alias (a short name to find the app by), uninstall and the app's own shortcuts. The
-  same menu opens from the floating search's results. Pull the drawer
-  down from the top to close it. It paints a complete list on its first frame from a disk snapshot,
-  so it stays instant even after the OS hibernates the launcher.
-- **Frosted-glass UI**: translucent surfaces over a blurred backdrop, with an automatic fallback to
-  a heavier veil when the system withholds blur (battery saver, unsupported devices).
-- **Light/dark theming** with a manual theme selector, plus an importable **custom font** (.ttf or
-  .otf) and a font-size multiplier.
-- **Work profile** app support via `LauncherApps`.
-- Adjustable **recognition sensitivity** with a live test mode (draw a shape, see what it would
-  match, without launching anything).
-- **Backup/restore** your gestures, pie apps, app aliases, notes, quicklinks and settings to a
-  single file. On import, **Add to what I have** keeps everything here, settings included, and
-  **Replace everything** swaps it all for the backup's. If the backup has gestures or pie apps for
-  apps you don't have installed, you choose which of them to import. Widgets and the imported font
-  file can't travel in the backup, so those have to be set up again on a new device.
-- **Guided tours**: on first launch, pop-ups point at each control on the home screen and end on the
-  screen where you make your first gesture or fill your pie. The floating search bar, the widgets
-  page and the notes page each explain themselves the first time you open them. All of them can be
-  replayed from settings.
-- Built-in safety nets: search and the app drawer are always a touch away whatever the canvas is
-  doing, a one-tap deep link to the Home-app picker, and a crash counter that drops into a **Safe
-  Mode** screen after repeated crashes so you're never locked out of your phone.
 
-## Download
+### Voice search
 
-Grab the latest APK from this repo's [Releases](../../releases) page and sideload it (you'll need
-to allow installs from your file manager / browser in Android's settings). There's no Play Store
-listing.
+Hold the space at the bottom of the home screen and speak, or tap the mic in the floating search.
 
-To get updates automatically, add the repo to [Obtainium](https://github.com/ImranR98/Obtainium):
-**Add App** → paste `https://github.com/JinWei225/custom-gesture-launcher` → **Add**. Every
-release carries one signed APK (plus an `.aab` bundle, which Obtainium ignores), so Obtainium needs
-no further configuration.
+- **Open an app by its name or its alias**: say "open Spotify", or, if you gave Touch 'n Go the alias
+  `tng`, "open tng". It opens straight away, even if the name was slightly misheard.
+- **Get directions or ask an AI app**: "take me home", "navigate to KLCC" and "ask Claude how tall is
+  K2" open the right app straight away.
+- **Anything else** goes into the search box with its results ready to tap, such as "set a timer for
+  10 minutes". If nothing matches, it becomes a web search.
+- **Hands-free start**: holding the power button opens the floating search already listening.
+- **Names it keeps mishearing** can be added under **Settings → Voice → Voice words**.
 
-Releases are signed with a dedicated key. A copy built from source in Android Studio is signed
-with your own debug key instead, and Android won't install one over the other — uninstall first
-when switching between the two.
+Voice search uses your phone's own speech recognition. You can turn it off under **Settings →
+Voice**.
+
+### Home screen, widgets and notes
+
+- **Clock, date and today's events**: tap the time for your alarms and the date for your calendar.
+  Showing today's events is optional; tap the line under the clock to allow it.
+- **Widgets page** to the left of home, and a **notes page** to the right for quick notes, kept by
+  day. Swipe sideways along the space at the bottom to move between them. You can turn either page
+  off in settings.
+- **Pinned notes**: touch and hold a note and choose **Pin to notifications** to keep it in your
+  notifications. Tap it there to open your notes, or tap **Unpin** when you're done.
+
+### Look and backup
+
+- **Frosted glass design** in light or dark, or following your phone's theme.
+- **Your own font** (.ttf or .otf) and font size.
+- **Backup**: save your gestures, pie apps, aliases, notes, quicklinks and settings to a file. When
+  you import it, add it to what you have or replace everything. If some of its apps aren't
+  installed, you choose which of their gestures and pie apps to keep. Widgets and your own font
+  aren't included, so set those up again on a new phone.
+
+## Download and update
+
+Download the latest `.apk` file from the [Releases](../../releases) page and open it on your phone.
+Android will ask you to allow installs from your browser or file manager the first time. The app
+isn't on the Play Store.
+
+To update, download the newer `.apk` from the same page and open it. It installs over the old one
+and keeps your gestures and settings. If you'd rather be told about updates,
+[Obtainium](https://github.com/ImranR98/Obtainium) can follow this page for you: tap **Add App** and
+paste `https://github.com/JinWei225/custom-gesture-launcher`.
 
 ## Making it your launcher (and how to leave safely)
 
-- After installing, press Home → pick **Gessearch Launcher**. **Keep your existing launcher
-  installed** as the real safety net — this app is not a drop-in replacement for a full-featured
-  launcher.
-- To switch back: Settings → Apps → Default apps → **Home app**.
-- If the launcher crashes 3 times, it comes up in **Safe Mode** instead of the gesture home
-  screen: a plain screen with buttons to open the app drawer, jump straight to Android's Home-app
-  picker, and reset the counter once things are working again. No app is allowed to unset itself
-  as the default launcher, so Safe Mode gets you to the picker rather than switching for you.
+- After installing, press Home and pick **Gessearch Launcher**. **Keep your existing launcher
+  installed** as a safety net.
+- To switch back, go to your phone's Settings → Apps → Default apps → **Home app**.
+- If the launcher crashes 3 times, it opens in **Safe Mode**: a plain screen with buttons to open
+  your apps, change your Home app, or try the normal home screen again. You're never locked out of
+  your phone.
 
 ## First use
 
-The first time the home screen opens, a short **tour** walks through it: drawing on the canvas, the
-space below it (search, the app list, pages and voice), the clock and calendar, the floating search,
-and finally a button that opens the screen where your first gesture is made. The floating search bar
-(its one-tap command buttons, the mic, and how to open results), the widgets page (adding, moving,
-resizing and removing widgets) and the notes page (sending notes, and copying, pinning, editing or
-deleting one) each get a short tour of their own the first time you open them. Skip any of them
-whenever you like; **Settings → System → Show the tours again** replays them all.
+A short guided tour shows you around when you first open the home screen, and ends where you make
+your first gesture. You can replay it from **Settings → System → Show the tours again**.
 
-The launcher ships with **no gestures**. If you draw on the home screen before adding any, a
-pop-up offers to add one. To get there by hand: **swipe up** from the space at the bottom to open
-the app drawer → gear icon → **Launching apps** → **Gestures** → **+** → choose what the gesture
-should do → draw the shape 3× → save. Then draw it on the home screen, anywhere above the space at
-the bottom, to trigger it. Tune matching strictness under **Launching apps** → **Adjust gesture
-sensitivity**.
-
-To use the pie instead, set **Launching apps** → **Launch style** to **Pie**, then choose its apps
-under **Pie apps**. Long-press one there and drag to reorder it. Your gestures are kept if you
-switch back.
-
-Settings is a short menu of pages:
-
-- **Launching apps**: gestures or pie, your gestures and their sensitivity, or your pie apps.
-- **Home screen**: the widgets and notes pages, and haptic feedback.
-- **Search**: commands, quicklinks, search engine, maps app (when Waze is installed), auto keyboard
-  and the floating search.
-- **Voice**: voice search, listening when opened as the assistant, and voice words.
-- **Appearance**: theme, font and font size.
-- **Backup**: export and import.
-- **System**: default launcher, keeping the launcher in memory, and replaying the tours.
-
-The floating search is off at first. Turn on **Search** → **Quick search overlay**, then tap **Quick
-search trigger** to make Gessearch Launcher your digital assistant, which is what lets the power
-button open it. **Once it is on, a tap on the space at the bottom opens the floating bar instead of
-the drawer, so swipe up from there for the app list and its gear icon** (typing `settings` in
-the bar also offers Launcher settings).
+- **To open Settings**, swipe up from the space at the bottom and tap the gear icon.
+- **To use the pie instead of gestures**, go to **Settings → Launching apps → Launch style**.
+- **To search from any app with the power button**, turn on **Settings → Search → Quick search
+  overlay**, then tap **Quick search trigger** and choose Gessearch as your digital assistant.
 
 ## Known limitations
 
-- Gesture actions are currently limited to launching an app, opening the drawer, opening a URL,
-  opening the floating search, or pulling down notifications or quick settings (no pinned
-  shortcuts or contact call/text actions yet).
-- Floating windows depend on the device reporting freeform-window support, and OEM skins keep
-  their own rules on top of it — some apps report themselves resizable, reach freeform, and are
-  then expanded to full screen anyway. Nothing public exposes that, so those cases aren't warned
-  about.
-- The pie holds personal-profile apps only; work apps open from search and the drawer.
-- Automated tests run without a device. They cover the recognizer, search and commands, voice
-  phrases, backups, notes, the pie and the settings pages; launching apps, the floating search and
-  blur still need checking on a real phone.
-
-## Building from source
-
-1. **Open** this folder in Android Studio (File → Open). On first sync Studio will offer to
-   install **SDK Platform 36** and build-tools if missing — accept. The Gradle wrapper is committed,
-   so **Gradle 8.14.5** downloads itself on the first build.
-2. Studio uses its **bundled JBR 21** to run Gradle (the system `java` on PATH may be too new for
-   AGP — don't point Gradle at it if so). Verify under Settings → Build → Build Tools → Gradle →
-   Gradle JDK.
-3. **Run** the `app` configuration onto a device/emulator (API 26+), or build an APK via
-   Build → Build Bundle(s)/APK(s) → Build APK(s).
-
-## Publishing a release
-
-Releases are built by [GitHub Actions](.github/workflows/release.yml) from a version tag; nothing
-is built or uploaded by hand.
-
-```bash
-git tag v1.2.3 && git push origin v1.2.3
-```
-
-The workflow runs the unit tests, builds a release APK and app bundle with `versionName` `1.2.3`
-and `versionCode` `1002003` derived from the tag, and publishes a GitHub Release with both attached
-and auto-generated notes. Obtainium picks up the APK from there; the `.aab` is the file to upload
-to Google Play.
-
-It signs with a keystore held in repository secrets, set up once:
-
-1. Generate the key (Android Studio's bundled JDK has `keytool`), and **back the file up** — a
-   lost keystore means every future release is a fresh install for everyone:
-   ```bash
-   keytool -genkeypair -v -keystore gessearch-release.jks -alias gessearch -keyalg RSA -keysize 2048 -validity 10000
-   ```
-2. Add four secrets under the repo's Settings → Secrets and variables → Actions:
-   `KEYSTORE_BASE64` (the file, base64-encoded: `base64 -i gessearch-release.jks | pbcopy`),
-   `KEYSTORE_PASSWORD`, `KEY_ALIAS` (`gessearch`) and `KEY_PASSWORD`.
-
-A signed build locally works the same way: put the keystore's path and passwords in a
-`keystore.properties` at the repo root (gitignored — `storeFile`, `storePassword`, `keyAlias`,
-`keyPassword`) and run `./gradlew assembleRelease`. Without that file a release build is unsigned.
-
-## Suggested test order (safety before gestures)
-
-1. Confirm the wallpaper shows, the space at the bottom opens search on a tap and the drawer on a
-   swipe up, and you can set/unset the launcher as default. On a fresh install the tour should start
-   by itself; Skip ends it for good, and Settings → System → Show the tours again brings it back,
-   along with the search, widgets and notes tips.
-2. Add 2–3 gestures and confirm recognition; a sloppy/unknown stroke should do nothing (or show
-   the "not recognized" hint) rather than misfiring. Then switch
-   to the pie and check the ring opens under your finger.
-3. To exercise Safe Mode, temporarily throw in `MainActivity.onCreate`, crash 3×, confirm the Safe
-   Mode screen appears, then remove the test crash.
-4. Check both themes: the glass surfaces have to stay legible over a light *and* a dark wallpaper,
-   which is the thing most likely to regress.
+- Gestures can't open an app's shortcuts, or call or text a contact, yet.
+- Floating windows depend on your phone. Some phones and apps go to full screen anyway.
+- The pie can't hold work profile apps. Open those from search or the app drawer.
 
 ## Contributing
 
-This is a personal project shared publicly; issues and pull requests are welcome, but please open
-an issue to discuss larger changes before sending a PR.
+Found a bug or have an idea? Please [open an issue](../../issues). Pull requests are welcome too, but
+please open an issue first for larger changes. To build the app yourself, see
+[DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## License
 
