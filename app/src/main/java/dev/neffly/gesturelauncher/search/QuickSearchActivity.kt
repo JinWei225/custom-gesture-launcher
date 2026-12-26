@@ -431,9 +431,9 @@ class QuickSearchActivity : BaseActivity() {
         }
 
         /** Said in the field's hint, where the answer would have appeared, for a moment. */
-        override fun onError(message: Int) {
+        override fun onError(message: String) {
             voiceButton.isActivated = false
-            searchInput.setHint(message)
+            searchInput.hint = message
             handler.removeCallbacks(restoreHint)
             handler.postDelayed(restoreHint, ERROR_HINT_MILLIS)
         }
@@ -666,7 +666,7 @@ class QuickSearchActivity : BaseActivity() {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
-        if (::voice.isInitialized) voice.destroy()
+        if (::voice.isInitialized) voice.cancel()
         super.onDestroy()
     }
 

@@ -44,18 +44,14 @@ class PushToTalk(private val activity: ComponentActivity, private val caption: T
             }
         }
 
-        override fun onError(message: Int) {
-            show(activity.getString(message))
-            caption.removeCallbacks(hideCaption)
-            caption.postDelayed(hideCaption, ERROR_CAPTION_MILLIS)
-        }
+        override fun onError(message: String) = showBriefly(message)
     })
 
     private val requestMic =
         activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            // The dialog took the touch, so there is no hold left to end: this session ends when
-            // the speaker goes quiet instead.
-            if (granted) start()
+            // The dialog took the touch, so there is no hold left: listening now would go on with
+            // no finger down to end it.
+            if (granted) showBriefly(activity.getString(R.string.voice_hold_again))
             else Toast.makeText(activity, R.string.voice_permission_denied, Toast.LENGTH_SHORT).show()
         }
 
@@ -81,12 +77,8 @@ class PushToTalk(private val activity: ComponentActivity, private val caption: T
         // Shown from the press, not from onListening: the recognizer takes a moment to open the
         // microphone, and the hold needs an answer the instant the haptic says it was taken.
         show(activity.getString(R.string.voice_listening))
-        start()
+        voice.start(VoiceQuery.vocabulary(AppRepository.cachedOrPrime(activity), Prefs.voiceWords(activity)))
     }
-
-    private fun start() = voice.start(
-        VoiceQuery.vocabulary(AppRepository.cachedOrPrime(activity), Prefs.voiceWords(activity))
-    )
 
     /** The finger came up: whatever was said so far is the request. */
     fun lift() {
@@ -104,7 +96,7 @@ class PushToTalk(private val activity: ComponentActivity, private val caption: T
 
     fun destroy() {
         caption.removeCallbacks(hideCaption)
-        voice.destroy()
+        voice.cancel()
     }
 
     private fun show(text: String) {
@@ -113,11 +105,16 @@ class PushToTalk(private val activity: ComponentActivity, private val caption: T
         caption.visibility = View.VISIBLE
     }
 
+    private fun showBriefly(text: String) {
+        show(text)
+        caption.postDelayed(hideCaption, BRIEF_CAPTION_MILLIS)
+    }
+
     private fun hide() {
         caption.visibility = View.GONE
     }
 
     private companion object {
-        const val ERROR_CAPTION_MILLIS = 1800L
+        const val BRIEF_CAPTION_MILLIS = 1800L
     }
 }

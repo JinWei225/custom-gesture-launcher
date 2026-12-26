@@ -25,8 +25,10 @@ import dev.neffly.gesturelauncher.R
  * speaker go quiet. Whichever comes first produces the one [Listener.onResult] or
  * [Listener.onError].
  *
- * The recognizer is created on first use and held until [destroy]; it is bound to the system
- * service, so callers destroy it when their screen goes away.
+ * Every session has a recognizer of its own, destroyed as the session ends. One kept for the next
+ * session goes dead when the system stops or updates the speech service in the meantime: it never
+ * reconnects, so each later session on it fails at once. The home screen lives for days, so it would
+ * be left without voice until it was restarted.
  */
 class VoiceInput(private val context: Context, private val listener: Listener) {
 
@@ -40,26 +42,24 @@ class VoiceInput(private val context: Context, private val listener: Listener) {
         /** What was said: the recognizer's hypotheses, best first, never empty. */
         fun onResult(candidates: List<String>)
 
-        fun onError(@StringRes message: Int)
+        fun onError(message: String)
     }
 
-    private var recognizer: SpeechRecognizer? = null
+    private var session: Session? = null
 
     /** Between [start] and the session's result or error. */
-    var active = false
-        private set
+    val active get() = session != null
 
     /**
      * Opens a session. [vocabulary] is words the speaker is likely to say that the recognizer would
      * not guess on its own — app names and aliases — and is used where the platform supports it.
      */
     fun start(vocabulary: List<String>) {
-        val recognizer = recognizer ?: SpeechRecognizer.createSpeechRecognizer(context).also {
-            it.setRecognitionListener(callbacks)
-            recognizer = it
-        }
-        active = true
-        recognizer.startListening(
+        cancel()
+        val session = Session(SpeechRecognizer.createSpeechRecognizer(context))
+        this.session = session
+        session.recognizer.setRecognitionListener(session)
+        session.recognizer.startListening(
             Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 // Tuned for short queries rather than dictation, which is what every command is.
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH)
@@ -78,45 +78,43 @@ class VoiceInput(private val context: Context, private val listener: Listener) {
 
     /** Stops listening and asks for the result of what has been said so far. */
     fun stop() {
-        if (active) recognizer?.stopListening()
+        session?.recognizer?.stopListening()
     }
 
     /** Drops the session without a result. */
     fun cancel() {
-        if (!active) return
-        active = false
-        recognizer?.cancel()
+        session?.recognizer?.destroy()
+        session = null
     }
 
-    fun destroy() {
-        active = false
-        recognizer?.destroy()
-        recognizer = null
-    }
+    /** Callbacks count only while this is the current session: one that was dropped can still
+     *  report on its way out, and nobody is waiting. */
+    private inner class Session(val recognizer: SpeechRecognizer) : RecognitionListener {
 
-    private val callbacks = object : RecognitionListener {
+        private val current get() = session === this
+
         override fun onReadyForSpeech(params: Bundle?) {
-            if (active) listener.onListening()
+            if (current) listener.onListening()
         }
 
         override fun onPartialResults(partialResults: Bundle?) {
-            if (!active) return
+            if (!current) return
             candidates(partialResults).firstOrNull()?.let(listener::onPartial)
         }
 
         override fun onResults(results: Bundle?) {
-            if (!active) return
-            active = false
+            if (!current) return
+            cancel()
             val candidates = candidates(results)
-            if (candidates.isEmpty()) listener.onError(R.string.voice_no_match)
+            if (candidates.isEmpty()) listener.onError(context.getString(R.string.voice_no_match))
             else listener.onResult(candidates)
         }
 
         override fun onError(error: Int) {
-            // A cancelled session can still report ERROR_CLIENT on its way out; nobody is waiting.
-            if (!active) return
-            active = false
-            listener.onError(message(error))
+            if (!current) return
+            cancel()
+            // The code is in the generic message, where it is the only clue to what went wrong.
+            listener.onError(context.getString(message(error), error))
         }
 
         override fun onBeginningOfSpeech() = Unit
