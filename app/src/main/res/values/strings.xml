@@ -272,6 +272,7 @@
     <!-- Voice search: push-to-talk on the dock, and the mic in quick search. -->
     <string name="voice_input">Voice search — hold to talk, or tap and speak</string>
     <string name="voice_listening">Listening…</string>
+    <string name="voice_hold_again">Hold again to talk</string>
     <string name="voice_no_match">Didn\'t catch that</string>
     <string name="voice_error_network">Speech recognition couldn\'t reach its service</string>
     <string name="voice_error_busy">The microphone is busy</string>
