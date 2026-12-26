@@ -13,36 +13,18 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <!-- Kept outside the pager and the canvas so a recognizer crash can't remove it. A strip
-         the width of the dock showing the page dots at its centre — a drag on it turns the pages
-         and a hold is push-to-talk (see DockStrip) — and over it one search disc at
-         whichever corner the user chose, which takes its own touches. The corner is set in code
-         from the setting; the bottom margin too, above whatever navigation bar the device has.
-         The strip stays on every page; the search disc belongs to the home page and fades out
-         on the other two. -->
-    <FrameLayout
-        android:id="@+id/homeDock"
+    <!-- Kept outside the pager and the canvas so a recognizer crash can't remove it. The blank space
+         under the canvas, showing only the page dots at its centre, or a chevron when home is the only page: a tap searches, a swipe up opens
+         the app drawer, a sideways drag turns the pages and a hold is push-to-talk (see DockStrip).
+         The bottom margin is set in code, above whatever navigation bar the device has. It stays on
+         every page; the tap and the swipe up belong to the home page. -->
+    <dev.neffly.gesturelauncher.ui.PageDotsView
+        android:id="@+id/dockStrip"
         android:layout_width="match_parent"
         android:layout_height="56dp"
         android:layout_gravity="bottom"
-        android:layout_marginHorizontal="20dp">
-
-        <dev.neffly.gesturelauncher.ui.PageDotsView
-            android:id="@+id/dockStrip"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:contentDescription="@string/dock_strip" />
-
-        <ImageButton
-            android:id="@+id/searchButton"
-            android:layout_width="56dp"
-            android:layout_height="56dp"
-            android:background="@drawable/bg_drawer_button"
-            android:contentDescription="@string/open_search"
-            android:scaleType="center"
-            android:src="@drawable/ic_search"
-            app:tint="@color/wallpaper_overlay_text" />
-    </FrameLayout>
+        android:layout_marginHorizontal="20dp"
+        android:contentDescription="@string/dock_strip" />
 
     <!-- What push-to-talk is hearing, above the dock while the strip is held. Bottom margin set in
          code with the dock's. One line, cut at the start, so the latest words are the ones shown. -->

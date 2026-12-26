@@ -4,7 +4,6 @@
     <string name="settings_title">Gestures</string>
     <string name="training_title">Add gesture</string>
 
-    <string name="open_search">Open search</string>
     <!-- Safe Mode keeps its own plain wording: it's the post-crash escape hatch and shows a bare
          app list with no search, so it must not borrow the search screen's label. -->
     <string name="safe_mode_open_apps">All apps</string>
@@ -214,11 +213,8 @@
     <string name="quick_search_trigger_granted">Ready — also set the power button hold to Digital assistant</string>
     <string name="quick_search_trigger_missing">Tap, then make Gessearch your Digital assistant app</string>
 
-    <!-- The home screen dock: search at one corner, the strip beside it. -->
-    <string name="dock_strip">Swipe to turn the page, touch and hold to speak</string>
-    <string name="menu_search_side">Search button</string>
-    <string name="search_side_left">Left corner</string>
-    <string name="search_side_right">Right corner</string>
+    <!-- The home screen dock: the blank strip under the gesture canvas. -->
+    <string name="dock_strip">Search. Swipe sideways to turn the page, touch and hold to speak</string>
 
     <!-- Voice search: push-to-talk on the dock, and the mic in quick search. -->
     <string name="voice_input">Voice search — hold to talk, or tap and speak</string>
@@ -295,19 +291,19 @@
     <string name="tour_draw_title">Draw here</string>
     <string name="tour_draw_body">Draw a shape you\'ve taught the launcher anywhere in this area. A gesture can open an app, a link, search, notifications or quick settings.</string>
     <string name="tour_search_title">Search everything</string>
-    <string name="tour_search_body">Tap to search your apps, or type a command: timer 10 min, alarm 7am, event dinner fri 7pm, web …, map … or ask Claude …. Sums and time zones are answered as you type.</string>
-    <string name="tour_search_hold">Touch and hold this button for the full app list. Its ⚙ opens Settings.</string>
+    <string name="tour_search_body">Tap this space to search your apps, or type a command: timer 10 min, alarm 7am, event dinner fri 7pm, web …, map … or ask Claude …. Sums and time zones are answered as you type.</string>
+    <string name="tour_search_hold">Swipe up from here for the full app list. Its ⚙ opens Settings.</string>
     <string name="tour_pages_title">Pages and voice</string>
     <string name="tour_voice_title">Voice search</string>
-    <string name="tour_pages_both">Swipe along here for your widgets page on the left and your notes page on the right.</string>
-    <string name="tour_pages_widgets">Swipe along here for your widgets page on the left.</string>
-    <string name="tour_pages_notes">Swipe along here for your notes page on the right.</string>
+    <string name="tour_pages_both">Swipe sideways along here for your widgets page on the left and your notes page on the right.</string>
+    <string name="tour_pages_widgets">Swipe sideways along here for your widgets page on the left.</string>
+    <string name="tour_pages_notes">Swipe sideways along here for your notes page on the right.</string>
     <string name="tour_voice_body">Touch and hold here to speak a search: “open Spotify” opens it straight away.</string>
     <string name="tour_clock_title">Time, date and today</string>
     <string name="tour_clock_body">Tap the time for your alarms and the date for your calendar. What\'s left of today is listed underneath.</string>
     <string name="tour_anywhere_title">Search from any app</string>
     <string name="tour_anywhere_body">Turn on the floating search bar and make Gessearch your digital assistant, then hold the power button to search from anywhere. Swipe a result right to open it in a floating window.</string>
-    <string name="tour_anywhere_hold">Once it\'s on, a tap on the search button opens the floating bar, so touch and hold the button for the app list and Settings.</string>
+    <string name="tour_anywhere_hold">Once it\'s on, a tap here opens the floating bar, so swipe up for the app list and Settings.</string>
     <string name="tour_first_gesture_title">Teach your first gesture</string>
     <string name="tour_first_gesture_body">Pick what it should do, draw the shape three times, and save. Then draw it here whenever you like.\n\nYou can replay this tour from Settings.</string>
     <string name="tour_gestures_title">Your gestures</string>
@@ -317,7 +313,7 @@
     <string name="quick_search_setup_title">Floating search</string>
     <string name="quick_search_setup_body">Turn this on, then tap Quick search trigger below to make Gessearch your digital assistant.</string>
     <string name="quick_search_on_title">Finding Settings from now on</string>
-    <string name="quick_search_on_body">A tap on the home screen\'s search button now opens the floating bar. Touch and hold that button for the full app list, and tap its ⚙ to come back here. You can also type settings in the bar.</string>
+    <string name="quick_search_on_body">A tap on the space at the bottom of the home screen now opens the floating bar. Swipe up from there for the full app list, and tap its ⚙ to come back here. You can also type settings in the bar.</string>
     <string name="tour_replay">Show the tours again</string>
     <string name="tour_replay_subtitle">Replay the tips for every screen</string>
     <!-- The floating search bar's tour, on its first plain open. -->

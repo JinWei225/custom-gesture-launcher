@@ -104,9 +104,9 @@
          the light theme. These have to hold over any wallpaper in either theme.
 
          The wallpaper_glass_* pair is theme-invariant for the same reason as
-         wallpaper_overlay_* above: it styles the home screen's search button, which is drawn
+         wallpaper_overlay_* above: it styles the buttons on the home screen's pages, which are drawn
          straight over the wallpaper. Note that its fill is *dark* while the glass_* veils below
-         are light — the veils sit on a window the platform can blur, the button doesn't, so the
+         are light — the veils sit on a window the platform can blur, a button doesn't, so the
          only thing keeping its white glyph legible over a pale wallpaper is the fill itself.
          ============================================================================ -->
     <color name="wallpaper_glass_fill">#73000000</color>

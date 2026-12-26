@@ -62,7 +62,7 @@ object GestureActionDispatcher {
 
     /**
      * The floating search when it is switched on, else the drawer. The overlay switch is off by
-     * default, and a search the user asked for — a tap on the search button or a drawn gesture —
+     * default, and a search the user asked for — a tap on the dock or a drawn gesture —
      * must never be a dead end: the drawer has a search field of its own.
      */
     fun openSearch(context: Context) {

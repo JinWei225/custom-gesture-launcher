@@ -64,7 +64,6 @@ class SettingsHubActivity : SlidePanelActivity() {
     private val pieAppsRow by row(R.id.pieAppsRow)
     private val gesturesRow by row(R.id.gesturesRow)
     private val sensitivityRow by row(R.id.sensitivityRow)
-    private val searchSideRow by row(R.id.searchSideRow)
     private val themeRow by row(R.id.themeRow)
     private val fontRow by row(R.id.fontRow)
     private val fontScaleRow by row(R.id.fontScaleRow)
@@ -143,7 +142,6 @@ class SettingsHubActivity : SlidePanelActivity() {
         // The home screen rebuilds itself with the new set of pages when it next comes back.
         bindToggle(R.id.widgetsPageRow, Prefs::widgetsPage, Prefs::setWidgetsPage)
         bindToggle(R.id.notesPageRow, Prefs::notesPage, Prefs::setNotesPage)
-        searchSideRow.setOnClickListener { showSearchSideDialog() }
         themeRow.setOnClickListener { showThemeDialog() }
         fontRow.setOnClickListener { showFontDialog() }
         fontScaleRow.setOnClickListener { showFontScaleDialog() }
@@ -213,7 +211,7 @@ class SettingsHubActivity : SlidePanelActivity() {
 
     /**
      * Turning the floating search on takes the drawer — and the ⚙ in it, the way into this
-     * screen — off a plain tap on the home screen's search button. Said every time the switch goes
+     * screen — off a plain tap on the home screen's dock. Said every time the switch goes
      * on, so nobody is left without a way back here.
      */
     private fun explainSettingsAfterQuickSearch() {
@@ -246,7 +244,6 @@ class SettingsHubActivity : SlidePanelActivity() {
         pieAppsRow.subtitle.text = getString(R.string.pie_apps_row_subtitle, PieStore.all(this).size, PieStore.MAX_APPS)
         val links = QuicklinkStore.all(this).size
         quicklinksRow.subtitle.text = resources.getQuantityString(R.plurals.quicklinks_row_subtitle, links, links)
-        searchSideRow.subtitle.setText(searchSideLabel(Prefs.searchOnLeft(this)))
         themeRow.subtitle.setText(themeLabelFor(Prefs.themeMode(this)))
         // Re-read on every resume, not just at create: the usual flow is tapping the row, changing
         // it in system settings, and coming straight back here.
@@ -455,18 +452,6 @@ class SettingsHubActivity : SlidePanelActivity() {
         chooseOne(R.string.launch_style_title, LaunchStyle.entries, Prefs.launchStyle(this), { getString(launchStyleLabel(it)) }) {
             Prefs.setLaunchStyle(this, it)
             updateLaunchStyle()
-        }
-
-    @StringRes
-    private fun searchSideLabel(left: Boolean): Int =
-        if (left) R.string.search_side_left else R.string.search_side_right
-
-    /** Which corner of the home screen's dock holds the search button. The home screen reads the
-     *  choice on its next resume, which is the moment this panel closes. */
-    private fun showSearchSideDialog() =
-        chooseOne(R.string.menu_search_side, listOf(true, false), Prefs.searchOnLeft(this), { getString(searchSideLabel(it)) }) {
-            Prefs.setSearchOnLeft(this, it)
-            searchSideRow.subtitle.setText(searchSideLabel(it))
         }
 
     /** Label for a MODE_NIGHT_* constant. Anything unrecognised (an older build's value, or a
