@@ -28,11 +28,17 @@ import java.util.Locale
 /** Something the search bar can do for a query that starts with its keyword — see [Commands]. */
 sealed class Command {
 
+    abstract val kind: CommandKind
+
     /** `alarm 7:30am weekdays gym`. Whatever isn't a time or a day name is the label. */
-    data class Alarm(val time: LocalTime?, val days: Set<DayOfWeek>, val label: String) : Command()
+    data class Alarm(val time: LocalTime?, val days: Set<DayOfWeek>, val label: String) : Command() {
+        override val kind get() = CommandKind.ALARM
+    }
 
     /** `timer 10 min pasta`. A bare number is minutes. */
-    data class Timer(val length: Duration?, val label: String) : Command()
+    data class Timer(val length: Duration?, val label: String) : Command() {
+        override val kind get() = CommandKind.TIMER
+    }
 
     /**
      * `event team discussion next mon 8pm`, `event dentist tomorrow 9-9:30am`, `event trip 21 sep`.
@@ -48,20 +54,27 @@ sealed class Command {
         val start: LocalTime?,
         val length: Duration?
     ) : Command() {
+        override val kind get() = CommandKind.EVENT
+
         /** The clock time it ends at, whichever day that is. */
         val end: LocalTime? get() = length?.let { start?.plus(it) }
     }
 
     /** `web how tall is k2`, `web docs.google.com`. [url] is set when the query is an address. */
-    data class Web(val query: String, val url: String?) : Command()
+    data class Web(val query: String, val url: String?) : Command() {
+        override val kind get() = CommandKind.WEB
+    }
 
     /** `map petrol station near me`, or `map home` for the route to a saved [place]. */
     data class Map(val query: String) : Command() {
+        override val kind get() = CommandKind.MAP
         val place: MapSearch.Place? get() = MapSearch.place(query)
     }
 
     /** `ask Claude how tall is K2` — read by [Assistants], which knows which apps are assistants. */
-    data class Ask(val prompt: String, val assistant: AppInfo) : Command()
+    data class Ask(val prompt: String, val assistant: AppInfo) : Command() {
+        override val kind get() = CommandKind.ASK
+    }
 }
 
 /**

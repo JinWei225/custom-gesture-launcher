@@ -4,6 +4,7 @@ import android.os.Build
 import android.view.View
 import android.view.Window
 import android.view.WindowManager
+import androidx.annotation.ColorRes
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import dev.neffly.gesturelauncher.R
@@ -38,14 +39,20 @@ object Glass {
      * away the shape drawable that draws its corners and stroke).
      *
      * [anchor] only scopes the listener's lifetime; it is normally the view being painted.
-     * Safe to call on any API level — below 31 it just yields the heavy veil, once.
+     * Safe to call on any API level — below 31 it just yields the heavy veil, once. [flatVeil] is
+     * that heavy veil, for a surface that needs more cover than most.
      */
-    fun frost(window: Window, anchor: View, paintVeil: (Int) -> Unit) {
+    fun frost(
+        window: Window,
+        anchor: View,
+        @ColorRes flatVeil: Int = R.color.glass_veil_flat,
+        paintVeil: (Int) -> Unit
+    ) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-            paintVeil(veil(anchor, blurred = false))
+            paintVeil(veil(anchor, flatVeil, blurred = false))
             return
         }
-        frostBlurred(window, anchor, paintVeil)
+        frostBlurred(window, anchor, flatVeil, paintVeil)
     }
 
     /**
@@ -58,21 +65,21 @@ object Glass {
      * comment.
      */
     @RequiresApi(Build.VERSION_CODES.S)
-    private fun frostBlurred(window: Window, anchor: View, paintVeil: (Int) -> Unit) {
+    private fun frostBlurred(window: Window, anchor: View, @ColorRes flatVeil: Int, paintVeil: (Int) -> Unit) {
         // FLAG_BLUR_BEHIND is what makes blurBehindRadius take effect; the radius alone is inert.
         window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
         window.attributes = window.attributes.apply { blurBehindRadius = BLUR_RADIUS_PX }
 
         val manager = anchor.context.getSystemService(WindowManager::class.java)
         if (manager == null) {
-            paintVeil(veil(anchor, blurred = false))
+            paintVeil(veil(anchor, flatVeil, blurred = false))
             return
         }
-        paintVeil(veil(anchor, blurred = manager.isCrossWindowBlurEnabled))
+        paintVeil(veil(anchor, flatVeil, blurred = manager.isCrossWindowBlurEnabled))
 
         // The listener holds the view, which holds the activity, and WindowManager outlives both —
         // so it is tied to the anchor's own attach/detach rather than left to be collected.
-        val listener = Consumer<Boolean> { enabled -> paintVeil(veil(anchor, enabled)) }
+        val listener = Consumer<Boolean> { enabled -> paintVeil(veil(anchor, flatVeil, enabled)) }
         anchor.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) {
                 manager.addCrossWindowBlurEnabledListener(v.context.mainExecutor, listener)
@@ -87,8 +94,8 @@ object Glass {
         }
     }
 
-    private fun veil(view: View, blurred: Boolean): Int = ContextCompat.getColor(
+    private fun veil(view: View, @ColorRes flatVeil: Int, blurred: Boolean): Int = ContextCompat.getColor(
         view.context,
-        if (blurred) R.color.glass_veil else R.color.glass_veil_flat
+        if (blurred) R.color.glass_veil else flatVeil
     )
 }

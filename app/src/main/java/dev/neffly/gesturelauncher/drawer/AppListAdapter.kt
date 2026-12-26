@@ -270,14 +270,8 @@ class AppListAdapter(
                 val action = row.action
                 holder as EntryVH
                 holder.icon.setImageResource(
-                    when (action.command) {
-                        is Command.Alarm -> R.drawable.ic_alarm
-                        is Command.Timer -> R.drawable.ic_timer
-                        is Command.Event -> R.drawable.ic_event
-                        is Command.Web -> if (action.command.url != null) R.drawable.ic_link else R.drawable.ic_web
-                        is Command.Map -> R.drawable.ic_place
-                        is Command.Ask -> R.drawable.ic_assistant
-                    }
+                    if (action.command is Command.Web && action.command.url != null) R.drawable.ic_link
+                    else action.command.kind.icon
                 )
                 holder.title.text = action.title
                 // Two lines, as for the time row: the date and time span is the part to check

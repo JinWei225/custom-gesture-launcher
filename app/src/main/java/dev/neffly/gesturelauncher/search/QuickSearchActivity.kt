@@ -37,6 +37,7 @@ import dev.neffly.gesturelauncher.R
 import dev.neffly.gesturelauncher.data.Prefs
 import dev.neffly.gesturelauncher.drawer.AppInfo
 import dev.neffly.gesturelauncher.drawer.AppListAdapter
+import dev.neffly.gesturelauncher.drawer.AppMenu
 import dev.neffly.gesturelauncher.drawer.AppRepository
 import dev.neffly.gesturelauncher.launch.FloatingWindow
 import dev.neffly.gesturelauncher.settings.SettingsHubActivity
@@ -86,6 +87,12 @@ class QuickSearchActivity : BaseActivity() {
     private lateinit var cardGlow: View
     private lateinit var emptyLabel: TextView
     private lateinit var quickFillRow: View
+
+    /** The commands that are on, and whether any of them has a shortcut button. Read once: the
+     *  window closes as soon as it is left, so settings can't change under it. */
+    private lateinit var commands: Set<CommandKind>
+    private var hasQuickFill = false
+
     private lateinit var adapter: AppListAdapter
     private lateinit var search: SearchController
     private lateinit var voiceButton: ImageButton
@@ -111,6 +118,9 @@ class QuickSearchActivity : BaseActivity() {
         }
 
     private var renderedQuery: String? = null
+
+    // An alias set from an app's menu, or a package change; the latter arrives off the main thread.
+    private val onAppsChanged: () -> Unit = { runOnUiThread { loadApps() } }
 
     /** Whether the query in the field found anything — the list is filled synchronously as the
      *  text changes, so this is current straight after a setText. See [showSpoken]. */
@@ -177,19 +187,24 @@ class QuickSearchActivity : BaseActivity() {
         cardDivider = findViewById(R.id.cardDivider)
         emptyLabel = findViewById(R.id.emptyLabel)
         quickFillRow = findViewById(R.id.quickFillRow)
-        // The keywords [Commands] answers to; the trailing space is what turns them into commands.
+        commands = Prefs.commands(this)
         mapOf(
-            R.id.quickFillEvent to "event ",
-            R.id.quickFillTimer to "timer ",
-            R.id.quickFillAlarm to "alarm ",
-            R.id.quickFillWeb to "web ",
-            R.id.quickFillAsk to "ask "
-        ).forEach { (id, keyword) ->
-            findViewById<View>(id).setOnClickListener {
-                searchInput.setText(keyword)
-                searchInput.setSelection(keyword.length)
+            R.id.quickFillEvent to CommandKind.EVENT,
+            R.id.quickFillTimer to CommandKind.TIMER,
+            R.id.quickFillAlarm to CommandKind.ALARM,
+            R.id.quickFillWeb to CommandKind.WEB,
+            R.id.quickFillAsk to CommandKind.ASK
+        ).forEach { (id, kind) ->
+            val button = findViewById<View>(id)
+            button.isVisible = kind in commands
+            if (button.isVisible) hasQuickFill = true
+            button.setOnClickListener {
+                // The trailing space is what turns the keyword into a command (see [Commands]).
+                searchInput.setText("${kind.keyword} ")
+                searchInput.setSelection(searchInput.length())
             }
         }
+        quickFillRow.isVisible = hasQuickFill
 
         findViewById<View>(R.id.quickSearchScrim).setOnClickListener { finish() }
         // DIP, not SP: the field is fixed outright, where the rows below merely opt out of the
@@ -207,6 +222,7 @@ class QuickSearchActivity : BaseActivity() {
         adapter = AppListAdapter(
             scope = lifecycleScope,
             onClick = { app -> AppRepository.launch(this, app); finish() },
+            onLongClick = AppMenu(this, onLeave = ::finish)::show,
             onSettingsClick = { openSettings() },
             onCalculationClick = { calculation -> open(calculation) },
             onTimeClick = { time -> open(time) },
@@ -299,7 +315,7 @@ class QuickSearchActivity : BaseActivity() {
     private fun tourSteps(): List<Tour.Step> = buildList {
         val skip = Tour.Choice(R.string.tour_skip, Tour.Move.End)
         val next = Tour.Choice(R.string.tour_next, Tour.Move.Next)
-        add(Tour.Step(
+        if (hasQuickFill) add(Tour.Step(
             quickFillRow, Placement.BELOW, Backdrop.SPOT_ROUND_RECT,
             getText(R.string.qs_tour_buttons_title), getText(R.string.qs_tour_buttons_body), next, skip,
         ))
@@ -367,11 +383,12 @@ class QuickSearchActivity : BaseActivity() {
     /**
      * Puts spoken text in the field. Speech that finds nothing here — "weather tomorrow" — is
      * almost always a question for the web, so it becomes a web search, whose row is then the one
-     * to tap; typed text is left alone, since there a miss is usually a typo.
+     * to tap; typed text is left alone, since there a miss is usually a typo. With the web command
+     * turned off it stays as it was heard.
      */
     private fun showSpoken(query: String) {
         searchInput.setText(query)
-        if (!hasResults && query.isNotBlank()) searchInput.setText("web $query")
+        if (!hasResults && query.isNotBlank() && CommandKind.WEB in commands) searchInput.setText("web $query")
         searchInput.setSelection(searchInput.length())
     }
 
@@ -400,7 +417,7 @@ class QuickSearchActivity : BaseActivity() {
 
         override fun onResult(candidates: List<String>) {
             voiceIdle()
-            when (val resolved = VoiceQuery.resolve(candidates, search.apps, Prefs.voiceWords(this@QuickSearchActivity))) {
+            when (val resolved = VoiceQuery.resolve(candidates, search.apps, Prefs.voiceWords(this@QuickSearchActivity), commands)) {
                 is VoiceQuery.Resolution.Launch -> {
                     AppRepository.launch(this@QuickSearchActivity, resolved.app)
                     finish()
@@ -571,6 +588,7 @@ class QuickSearchActivity : BaseActivity() {
         // one after the OS hibernated us — and this screen is opened cold far more often than the
         // drawer is. Then reconcile against a real scan off the main thread.
         search.apps = AppRepository.cachedOrPrime(this)
+        search.refresh()
         if (!AppRepository.needsScan()) return
         lifecycleScope.launch {
             val apps: List<AppInfo> =
@@ -601,7 +619,7 @@ class QuickSearchActivity : BaseActivity() {
         emptyLabel.visibility =
             if (results.isEmpty() && query.isNotBlank()) View.VISIBLE else View.GONE
         // The shortcuts are for starting a query, so they make way once one has been typed.
-        quickFillRow.visibility = if (query.isBlank()) View.VISIBLE else View.GONE
+        quickFillRow.isVisible = hasQuickFill && query.isBlank()
         // The hairline only earns its place once there are two things to separate.
         cardDivider.visibility =
             if (resultList.isVisible || emptyLabel.isVisible) View.VISIBLE else View.GONE
@@ -631,11 +649,17 @@ class QuickSearchActivity : BaseActivity() {
         finish()
     }
 
+    override fun onStart() {
+        super.onStart()
+        AppRepository.addListener(onAppsChanged)
+    }
+
     /** Nothing here is worth keeping across a trip away — switching apps is the whole point, and a
      *  stale query waiting behind the next app would be a surprise. A rotation, fold or theme
      *  switch is not a trip away: the window is recreated in place, query and all. */
     override fun onStop() {
         super.onStop()
+        AppRepository.removeListener(onAppsChanged)
         if (::voice.isInitialized) voice.cancel()
         if (!isFinishing && !isChangingConfigurations && !awaitingMicPermission) finish()
     }

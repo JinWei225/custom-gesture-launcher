@@ -26,7 +26,8 @@ persistence, min SDK 26 (Android 8.0+).
 - **Unified search** over installed apps, ranked by one fuzzy matcher, plus command rows:
   `event`, `timer`, `alarm`, `web` and `map` followed by a space create that thing in the app that
   owns it. Enter opens the top result whatever kind it is. The `web` command searches on the
-  engine picked in settings (Google, Bing, DuckDuckGo, Brave Search or Ecosia).
+  engine picked in settings (Google, Bing, DuckDuckGo, Brave Search or Ecosia). Any command you
+  don't need can be turned off under **Settings → Commands**.
 - **Maps**: `map` searches Google Maps, or Waze when it is installed and picked in settings.
   `map home` and `map work` start the route to the places saved in that app. By voice it opens
   straight away: "take me home" starts the route, "navigate to KLCC" opens the app's results.
@@ -57,7 +58,8 @@ persistence, min SDK 26 (Android 8.0+).
 - **Swipe a result right** to open it in a floating window instead of full screen — apps, actions
   and web searches alike, on devices that support freeform windows.
 - Full **app drawer** with alphabet-index fast scroll, app aliases, and long-press
-  app-info/shortcuts/uninstall. It paints a complete list on its first frame from a disk snapshot,
+  app-info/shortcuts/uninstall (the same menu opens from the floating search's results). Pull it
+  down from the top to close it. It paints a complete list on its first frame from a disk snapshot,
   so it stays instant even after the OS hibernates the launcher.
 - **Frosted-glass UI**: translucent surfaces over a blurred backdrop, with an automatic fallback to
   a heavier veil when the system withholds blur (battery saver, unsupported devices).
@@ -66,8 +68,9 @@ persistence, min SDK 26 (Android 8.0+).
 - **Work profile** app support via `LauncherApps`.
 - Adjustable **recognition sensitivity** with a live test mode (draw a shape, see what it would
   match, without launching anything).
-- **Backup/restore** your gestures, app aliases, and settings — sensitivity, theme, font size and
-  the search settings — to a single file. The imported font file itself can't travel in a JSON
+- **Backup/restore** your gestures, pie apps, app aliases, notes, quicklinks and settings to a
+  single file. Importing either adds to what you have, leaving your settings alone, or replaces
+  everything. The imported font file itself can't travel in a JSON
   backup, so the font has to be re-picked on a new device.
 - **Guided tours**: on first launch, pop-ups point at each control on the home screen and end on the
   screen where you make your first gesture. The floating search bar, the widgets page and the notes

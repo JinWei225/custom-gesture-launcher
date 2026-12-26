@@ -5,13 +5,13 @@ import android.content.Intent
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
+import android.text.format.DateFormat
 import android.view.View
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.BundleCompat
 import androidx.core.view.isVisible
@@ -35,13 +35,14 @@ import dev.neffly.gesturelauncher.onboarding.Backdrop
 import dev.neffly.gesturelauncher.onboarding.Placement
 import dev.neffly.gesturelauncher.onboarding.TourBalloon
 import dev.neffly.gesturelauncher.onboarding.TourCard
+import dev.neffly.gesturelauncher.search.CommandKind
 import dev.neffly.gesturelauncher.search.MapSearch
 import dev.neffly.gesturelauncher.search.WebSearch
 import dev.neffly.gesturelauncher.ui.FontEngine
+import dev.neffly.gesturelauncher.ui.GlassDialog
 import dev.neffly.gesturelauncher.ui.SettingsRow
 import dev.neffly.gesturelauncher.ui.SlidePanelActivity
 import dev.neffly.gesturelauncher.ui.overrideOwnTransitions
-import dev.neffly.gesturelauncher.ui.showWithFont
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -69,6 +70,7 @@ class SettingsHubActivity : SlidePanelActivity() {
     private val fontRow by row(R.id.fontRow)
     private val fontScaleRow by row(R.id.fontScaleRow)
     private val quicklinksRow by row(R.id.quicklinksRow)
+    private val commandsRow by row(R.id.commandsRow)
     private val searchEngineRow by row(R.id.searchEngineRow)
     private val mapsAppRow by row(R.id.mapsAppRow)
     private val voiceRow by row(R.id.voiceRow)
@@ -102,7 +104,6 @@ class SettingsHubActivity : SlidePanelActivity() {
      *  theme and font size. */
     private var pendingImport: Uri? = null
     private var pendingSummary: String? = null
-    private var importDialog: AlertDialog? = null
 
     private val exportLauncher =
         registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -149,6 +150,7 @@ class SettingsHubActivity : SlidePanelActivity() {
         fontScaleRow.setOnClickListener { showFontScaleDialog() }
 
         quicklinksRow.setOnClickListener { startActivity(Intent(this, QuicklinksActivity::class.java)) }
+        commandsRow.setOnClickListener { startActivity(Intent(this, CommandsActivity::class.java)) }
         searchEngineRow.setOnClickListener { showSearchEngineDialog() }
         mapsAppRow.setOnClickListener { showMapsAppDialog() }
         bindToggle(R.id.voiceRow, Prefs::voiceEnabled, Prefs::setVoiceEnabled) { updateVoice() }
@@ -255,6 +257,13 @@ class SettingsHubActivity : SlidePanelActivity() {
         )
         fontRow.subtitle.text = Prefs.fontName(this) ?: getString(R.string.font_system_default)
         fontScaleRow.subtitle.text = fontScaleLabel(Prefs.fontScale(this))
+        val commands = Prefs.commands(this)
+        commandsRow.subtitle.text =
+            if (commands.size == CommandKind.ALL.size) getString(R.string.commands_all_on)
+            else getString(R.string.commands_some_on, commands.size, CommandKind.ALL.size)
+        // Greyed while the one command that uses them is off.
+        searchEngineRow.isEnabled = CommandKind.WEB in commands
+        mapsAppRow.isEnabled = CommandKind.MAP in commands
         searchEngineRow.subtitle.setText(Prefs.searchEngine(this).label)
         // Re-read on every resume: Waze can be installed or removed while this screen is away.
         mapsAppRow.isVisible = MapSearch.isInstalled(this, MapSearch.App.WAZE)
@@ -287,14 +296,14 @@ class SettingsHubActivity : SlidePanelActivity() {
      *  the theme and the font size recreate this screen, and a dialog still attached when its
      *  window is torn down leaks. */
     private fun <T> chooseOne(@StringRes title: Int, options: List<T>, current: T, label: (T) -> String, onPick: (T) -> Unit) {
-        AlertDialog.Builder(this)
+        GlassDialog(this)
             .setTitle(title)
             .setSingleChoiceItems(options.map(label).toTypedArray(), options.indexOf(current)) { dialog, which ->
                 dialog.dismiss()
                 onPick(options[which])
             }
             .setNegativeButton(R.string.cancel, null)
-            .showWithFont()
+            .show()
     }
 
     /** Where the `web` command searches. Read when the row is built, so nothing needs refreshing
@@ -324,7 +333,7 @@ class SettingsHubActivity : SlidePanelActivity() {
         val input = view.findViewById<TextInputEditText>(R.id.voiceWordsInput)
         input.setText(Prefs.voiceWords(this).joinToString("\n"))
         input.setSelection(input.length())
-        AlertDialog.Builder(this)
+        GlassDialog(this)
             .setTitle(R.string.voice_words)
             .setView(view)
             .setPositiveButton(R.string.save) { _, _ ->
@@ -336,7 +345,7 @@ class SettingsHubActivity : SlidePanelActivity() {
                 Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton(R.string.cancel, null)
-            .showWithFont()
+            .show()
     }
 
     /** Greys the trigger row out while the overlay is off, and reports whether the role is held. */
@@ -375,13 +384,13 @@ class SettingsHubActivity : SlidePanelActivity() {
             getString(R.string.font_choose_file),
             getString(R.string.font_use_system)
         )
-        AlertDialog.Builder(this)
+        GlassDialog(this)
             .setTitle(R.string.menu_font)
             .setItems(options) { _, which ->
                 if (which == 0) launchPicker { fontLauncher.launch(FontStore.PICKER_MIME_TYPES) } else clearFont()
             }
             .setNegativeButton(R.string.cancel, null)
-            .showWithFont()
+            .show()
     }
 
     /** Copies, validates and activates the picked font. The import touches the filesystem, so it
@@ -405,7 +414,7 @@ class SettingsHubActivity : SlidePanelActivity() {
                     applyFont(typeface)
                 },
                 onFailure = { error ->
-                    AlertDialog.Builder(this@SettingsHubActivity)
+                    GlassDialog(this@SettingsHubActivity)
                         .setTitle(R.string.font_import_failed)
                         .setMessage(
                             getString(
@@ -414,7 +423,7 @@ class SettingsHubActivity : SlidePanelActivity() {
                             )
                         )
                         .setPositiveButton(R.string.ok, null)
-                        .showWithFont()
+                        .show()
                 }
             )
         }
@@ -501,45 +510,63 @@ class SettingsHubActivity : SlidePanelActivity() {
             withContext(Dispatchers.IO) { BackupManager.readFrom(applicationContext, uri) }.fold(
                 onSuccess = { data -> showImportConfirmDialog(uri, data) },
                 onFailure = {
-                    AlertDialog.Builder(this@SettingsHubActivity)
-                        .setTitle(R.string.import_confirm_title)
+                    GlassDialog(this@SettingsHubActivity)
+                        .setTitle(R.string.import_failed)
                         .setMessage(R.string.import_invalid_file)
                         .setPositiveButton(R.string.ok, null)
-                        .showWithFont()
+                        .show()
                 }
             )
         }
     }
 
+    /** The choice is made on the two rows, each saying what it does to what is already here. */
     private fun showImportConfirmDialog(uri: Uri, data: BackupData) {
         pendingImport = uri
-        val message = getString(R.string.import_confirm_message, data.gestures.size, data.appTags.size)
-        importDialog = AlertDialog.Builder(this)
+        val view = layoutInflater.inflate(R.layout.dialog_import_backup, null)
+        view.findViewById<TextView>(R.id.importContents).text =
+            getString(R.string.import_contents, DateFormat.getMediumDateFormat(this).format(data.exportedAt), contentsOf(data))
+        val dialog = GlassDialog(this)
             .setTitle(R.string.import_confirm_title)
-            .setMessage(message)
-            .setPositiveButton(R.string.import_replace) { _, _ -> pendingImport = null; applyImport(data, replace = true) }
-            .setNeutralButton(R.string.import_merge) { _, _ -> pendingImport = null; applyImport(data, replace = false) }
+            .setView(view)
             .setNegativeButton(R.string.cancel) { _, _ -> pendingImport = null }
             .setOnCancelListener { pendingImport = null }
-            .showWithFont()
+            .show()
+        fun choose(id: Int, replace: Boolean) = view.findViewById<View>(id).setOnClickListener {
+            pendingImport = null
+            dialog.dismiss()
+            applyImport(data, replace)
+        }
+        choose(R.id.importMerge, replace = false)
+        choose(R.id.importReplace, replace = true)
     }
+
+    /** "12 gestures, 3 app aliases, 5 notes" — whatever the backup has any of. */
+    private fun contentsOf(data: BackupData): String = listOf(
+        R.plurals.import_gestures to data.gestures.size,
+        R.plurals.import_pie_apps to data.pieApps.size,
+        R.plurals.import_aliases to data.appTags.size,
+        R.plurals.import_notes to data.notes.size,
+        R.plurals.import_quicklinks to data.quicklinks.size,
+        R.plurals.import_voice_words to data.voiceWords.size,
+    ).filter { (_, count) -> count > 0 }
+        .joinToString(", ") { (name, count) -> resources.getQuantityString(name, count, count) }
+        .ifEmpty { getString(R.string.import_only_settings) }
 
     /** Applied off the main thread: a backup is several file writes and a package lookup per
      *  gesture. */
     private fun applyImport(data: BackupData, replace: Boolean) {
         importedFromScale = Prefs.fontScale(this)
         lifecycleScope.launch {
-            val result = withContext(Dispatchers.IO) { BackupManager.apply(applicationContext, data, replace) }
+            val missingApps = withContext(Dispatchers.IO) { BackupManager.apply(applicationContext, data, replace) }
             AppRepository.invalidate()
             refreshRows()
             showVoiceWords()
 
-            var summary = getString(R.string.import_result_message, result.gesturesImported, result.tagsImported)
-            if (result.missingApps.isNotEmpty()) {
-                summary += getString(
-                    R.string.import_result_missing_apps,
-                    result.missingApps.size,
-                    result.missingApps.joinToString("\n") { "• $it" }
+            var summary = getString(if (replace) R.string.import_replaced else R.string.import_merged)
+            if (missingApps.isNotEmpty()) {
+                summary += "\n\n" + resources.getQuantityString(
+                    R.plurals.import_missing_apps, missingApps.size, missingApps.joinToString("\n") { "• $it" }
                 )
             }
             showImportResult(summary)
@@ -549,15 +576,15 @@ class SettingsHubActivity : SlidePanelActivity() {
     /** Theme and font size land last, once the summary has been read: applying either recreates
      *  this activity, which would tear the dialog down with it (the same leak the theme and
      *  font-size dialogs above dismiss themselves to avoid). Cancel is covered as well as the
-     *  button — the dismiss slot belongs to showWithFont. */
+     *  button; dismissing isn't, as that is also how a rotation closes it. */
     private fun showImportResult(summary: String) {
         pendingSummary = summary
-        importDialog = AlertDialog.Builder(this)
+        GlassDialog(this)
             .setTitle(R.string.import_result_title)
             .setMessage(summary)
             .setPositiveButton(R.string.ok) { _, _ -> pendingSummary = null; applyImportedAppearance() }
             .setOnCancelListener { pendingSummary = null; applyImportedAppearance() }
-            .showWithFont()
+            .show()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -565,11 +592,6 @@ class SettingsHubActivity : SlidePanelActivity() {
         outState.putParcelable(STATE_IMPORT_URI, pendingImport)
         outState.putString(STATE_IMPORT_SUMMARY, pendingSummary)
         outState.putFloat(STATE_IMPORT_SCALE, importedFromScale)
-    }
-
-    override fun onDestroy() {
-        importDialog?.dismiss()
-        super.onDestroy()
     }
 
     /** ActivityResultLauncher.launch throws when no app handles the document intent — DocumentsUI

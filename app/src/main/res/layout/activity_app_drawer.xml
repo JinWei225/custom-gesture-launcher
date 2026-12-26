@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Frosted glass over the wallpaper. The root's veil colour is not set here: ui/Glass.kt picks
      it at runtime from whether the platform actually granted the blur behind this window. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<dev.neffly.gesturelauncher.ui.PullToCloseLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/drawerRoot"
     android:layout_width="match_parent"
@@ -99,4 +99,4 @@
 
     </FrameLayout>
 
-</LinearLayout>
+</dev.neffly.gesturelauncher.ui.PullToCloseLayout>

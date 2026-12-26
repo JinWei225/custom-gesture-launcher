@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.os.Process
 import dev.neffly.gesturelauncher.drawer.AppInfo
 import dev.neffly.gesturelauncher.search.Command
+import dev.neffly.gesturelauncher.search.CommandKind
 import dev.neffly.gesturelauncher.voice.VoiceQuery.Resolution
 import dev.neffly.gesturelauncher.voice.VoiceQuery.Spoken
 import org.junit.Assert.assertEquals
@@ -310,5 +311,14 @@ class VoiceQueryTest {
     fun `number words are left alone outside timers, alarms and events`() {
         assertEquals("web three body problem", VoiceQuery.read("search for three body problem").query)
         assertEquals(Spoken("Two Dots", open = true), VoiceQuery.read("open Two Dots"))
+    }
+
+    @Test
+    fun `a command that is off is searched as heard`() {
+        val on = CommandKind.ALL - CommandKind.TIMER - CommandKind.MAP
+        fun resolve(said: String) = VoiceQuery.resolve(listOf(said), apps, commands = on)
+        assertEquals(Resolution.Search("set a timer for 5 minutes"), resolve("set a timer for 5 minutes"))
+        assertEquals(Resolution.Search("take me home"), resolve("take me home"))
+        assertEquals(Resolution.Search("alarm 7am"), resolve("set an alarm for 7am"))
     }
 }

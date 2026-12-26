@@ -3,6 +3,7 @@ package dev.neffly.gesturelauncher.voice
 import dev.neffly.gesturelauncher.drawer.AppInfo
 import dev.neffly.gesturelauncher.search.Assistants
 import dev.neffly.gesturelauncher.search.Command
+import dev.neffly.gesturelauncher.search.CommandKind
 import dev.neffly.gesturelauncher.search.Commands
 import dev.neffly.gesturelauncher.search.SearchScoring
 
@@ -53,20 +54,28 @@ object VoiceQuery {
      * Hypotheses containing one of the user's [words] are taken first. Those are the words the
      * user has said the recognizer gets wrong — "Ollama" heard as "Obama" — so when the
      * recognizer's own alternatives include the right one, it is the one meant.
+     *
+     * A command not in [commands] is one the user has turned off, and asking for it is ordinary
+     * speech to search for.
      */
-    fun resolve(candidates: List<String>, apps: List<AppInfo>, words: List<String> = emptyList()): Resolution {
+    fun resolve(
+        candidates: List<String>,
+        apps: List<AppInfo>,
+        words: List<String> = emptyList(),
+        commands: Set<CommandKind> = CommandKind.ALL
+    ): Resolution {
         val spoken = candidates
             .sortedByDescending { c -> words.any { c.contains(it, ignoreCase = true) } }
-            .map { read(it, apps) }
+            .map { read(it, apps, commands) }
         val best = spoken.first()
         if (best.open) {
             return spoken.filter { it.open }.firstNotNullOfOrNull { open(matchingApps(apps, it.query), it.query) }
                 ?: open(closeApps(apps, best.query), best.query)
                 ?: Resolution.Search(best.query)
         }
-        return request(best, apps)
+        return request(best, apps, commands)
             ?: Resolution.Search(best.query).takeIf { matchingApps(apps, best.query).isNotEmpty() }
-            ?: spoken.drop(1).firstNotNullOfOrNull { if (it.open) openExactly(it.query, apps) else request(it, apps) }
+            ?: spoken.drop(1).firstNotNullOfOrNull { if (it.open) openExactly(it.query, apps) else request(it, apps, commands) }
             ?: Resolution.Search(best.query)
     }
 
@@ -87,15 +96,16 @@ object VoiceQuery {
         listOfNotNull(app.normalizedTag, app.normalizedLabel).any { tier(it, compact(name)) == 0 }
 
     /** The command [spoken] is, or null when it isn't one or its time or length can't be read. */
-    private fun request(spoken: Spoken, apps: List<AppInfo>): Resolution? {
+    private fun request(spoken: Spoken, apps: List<AppInfo>, commands: Set<CommandKind>): Resolution? {
         // "Ask Claude …" names the app as plainly as "open" does, and opening it only types the
         // prompt — sending it is still the user's tap — so it goes straight there. It needs one
         // assistant: named, or the only one installed.
-        Assistants.parse(spoken.query, Assistants.installed(apps))?.let { asks ->
+        val asks = if (CommandKind.ASK in commands) Assistants.parse(spoken.query, Assistants.installed(apps)) else null
+        if (asks != null) {
             asks.singleOrNull()?.takeIf { it.prompt.isNotEmpty() }?.let { return Resolution.Perform(it) }
             return Resolution.Search(spoken.query)
         }
-        val understood = when (val command = Commands.parse(spoken.query)) {
+        val understood = when (val command = Commands.parse(spoken.query)?.takeIf { it.kind in commands }) {
             // "Navigate to …" is usually said while driving, so it goes straight to the maps app
             // rather than waiting on a tap here. Home and work start the route, since the saved
             // place is the one answer; any other place opens on the app's results, as its first
@@ -126,17 +136,22 @@ object VoiceQuery {
      * lead-in is looked for: "Google Maps" and "Search Console" are apps being asked for, not
      * requests to google "maps" or search for "console".
      */
-    fun read(utterance: String, apps: List<AppInfo> = emptyList()): Spoken {
+    fun read(
+        utterance: String,
+        apps: List<AppInfo> = emptyList(),
+        commands: Set<CommandKind> = CommandKind.ALL
+    ): Spoken {
         val text = utterance
             .replace(SPOKEN_MERIDIEM, "$1m")
             .trim()
             .trimEnd('.', '!', '?', '。', '！', '？')
             .trim()
         if (matchingApps(apps, text).isNotEmpty()) return Spoken(text, open = false)
-        for ((pattern, keyword) in REWRITES) {
+        for ((pattern, kind) in REWRITES) {
+            if (kind !in commands) continue
             pattern.matchEntire(text)?.let { match ->
                 // The space after the keyword is what makes it a command, even with nothing after.
-                return Spoken(SpokenNumbers.toDigits("$keyword ${match.groupValues.last().trim()}"), open = false)
+                return Spoken(SpokenNumbers.toDigits("${kind.keyword} ${match.groupValues.last().trim()}"), open = false)
             }
         }
         OPEN.matchEntire(text)?.let { return Spoken(it.groupValues[1].trim(), open = true) }
@@ -252,12 +267,12 @@ object VoiceQuery {
 
     /** Checked before [OPEN] and in order; the last group of each is the rest of the request. */
     private val REWRITES = listOf(
-        Regex("""(?:set|start)\s+(?:an?\s+|the\s+)?timer\s*(?:for\s+)?(.*)""", RegexOption.IGNORE_CASE) to "timer",
-        Regex("""(?:set|add)\s+(?:an?\s+|the\s+)?alarm\s*(?:for\s+|at\s+)?(.*)""", RegexOption.IGNORE_CASE) to "alarm",
-        Regex("""(?:add|create|new|schedule)\s+(?:an?\s+|new\s+)?event\s*(.*)""", RegexOption.IGNORE_CASE) to "event",
-        Regex("""(?:search|google|look\s+up)\s+(?:the\s+web\s+)?(?:for\s+)?(.+)""", RegexOption.IGNORE_CASE) to "web",
-        Regex("""(?:navigate|directions|take\s+me)\s+to\s+(.+)""", RegexOption.IGNORE_CASE) to "map",
+        Regex("""(?:set|start)\s+(?:an?\s+|the\s+)?timer\s*(?:for\s+)?(.*)""", RegexOption.IGNORE_CASE) to CommandKind.TIMER,
+        Regex("""(?:set|add)\s+(?:an?\s+|the\s+)?alarm\s*(?:for\s+|at\s+)?(.*)""", RegexOption.IGNORE_CASE) to CommandKind.ALARM,
+        Regex("""(?:add|create|new|schedule)\s+(?:an?\s+|new\s+)?event\s*(.*)""", RegexOption.IGNORE_CASE) to CommandKind.EVENT,
+        Regex("""(?:search|google|look\s+up)\s+(?:the\s+web\s+)?(?:for\s+)?(.+)""", RegexOption.IGNORE_CASE) to CommandKind.WEB,
+        Regex("""(?:navigate|directions|take\s+me)\s+to\s+(.+)""", RegexOption.IGNORE_CASE) to CommandKind.MAP,
         // Home and work are often asked for without "to": "take me home", "go home".
-        Regex("""(?:navigate|directions|take\s+me|go)\s+((?:my\s+)?(?:home|work))""", RegexOption.IGNORE_CASE) to "map"
+        Regex("""(?:navigate|directions|take\s+me|go)\s+((?:my\s+)?(?:home|work))""", RegexOption.IGNORE_CASE) to CommandKind.MAP
     )
 }

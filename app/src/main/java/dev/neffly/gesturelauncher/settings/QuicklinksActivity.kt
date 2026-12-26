@@ -21,8 +21,8 @@ import dev.neffly.gesturelauncher.data.QuicklinkStore
 import dev.neffly.gesturelauncher.search.Links
 import dev.neffly.gesturelauncher.ui.BaseActivity
 import dev.neffly.gesturelauncher.ui.FontEngine
+import dev.neffly.gesturelauncher.ui.GlassDialog
 import dev.neffly.gesturelauncher.ui.GlassMenu
-import dev.neffly.gesturelauncher.ui.showWithFont
 import java.util.UUID
 
 /** Add, edit and delete the quicklinks search finds (see [QuicklinkStore]). */
@@ -62,12 +62,12 @@ class QuicklinksActivity : BaseActivity() {
             url.setText(it.url)
             alias.setText(it.alias.orEmpty())
         }
-        val dialog = AlertDialog.Builder(this)
+        val dialog = GlassDialog(this)
             .setTitle(if (link == null) R.string.quicklink_add else R.string.quicklink_edit)
             .setView(view)
             .setPositiveButton(R.string.save, null)
             .setNegativeButton(R.string.cancel, null)
-            .showWithFont()
+            .show()
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val typedUrl = url.text?.toString()?.trim().orEmpty()
             if (typedUrl.isEmpty()) {

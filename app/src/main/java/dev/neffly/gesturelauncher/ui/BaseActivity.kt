@@ -4,8 +4,6 @@ import android.content.Context
 import android.content.res.Configuration
 import android.os.Bundle
 import android.view.View
-import android.view.ViewTreeObserver
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import dev.neffly.gesturelauncher.data.Prefs
 import dev.neffly.gesturelauncher.launch.UnrequestedHomeLaunch
@@ -105,37 +103,4 @@ abstract class BaseActivity : AppCompatActivity() {
         if (!FontEngine.isCustom()) return
         FontEngine.applyTo(findViewById<View>(android.R.id.content))
     }
-}
-
-/**
- * [AlertDialog.Builder.show] plus the user's font. A dialog's own title, message and buttons are
- * built by AlertController from its own themed context, so they aren't reachable from the
- * activity's content view.
- *
- * The font is applied on every layout pass rather than once on show, because a dialog built with
- * setItems/setSingleChoiceItems fills its list from an adapter during layout — which happens after
- * onShow — so a single pass would style the title and buttons but leave the rows behind. Re-running
- * it is cheap and idempotent: TextView.setTypeface no-ops when the typeface is already the one
- * being set, so this can't drive a layout loop.
- */
-fun AlertDialog.Builder.showWithFont(): AlertDialog = create().also { dialog ->
-    if (!FontEngine.isCustom()) {
-        dialog.show()
-        return@also
-    }
-    // The decor view is only reached from inside the listeners: asking for it before show() would
-    // force the window to install its decor early, ahead of the setup Dialog does on its way up.
-    var observer: ViewTreeObserver? = null
-    val onLayout = ViewTreeObserver.OnGlobalLayoutListener {
-        dialog.window?.decorView?.let(FontEngine::applyTo)
-    }
-    dialog.setOnShowListener {
-        val decor = dialog.window?.decorView ?: return@setOnShowListener
-        FontEngine.applyTo(decor)
-        observer = decor.viewTreeObserver.also { it.addOnGlobalLayoutListener(onLayout) }
-    }
-    dialog.setOnDismissListener {
-        observer?.takeIf { it.isAlive }?.removeOnGlobalLayoutListener(onLayout)
-    }
-    dialog.show()
 }

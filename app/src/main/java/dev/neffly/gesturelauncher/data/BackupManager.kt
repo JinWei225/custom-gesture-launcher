@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.appcompat.app.AppCompatDelegate
 import dev.neffly.gesturelauncher.notes.Note
 import dev.neffly.gesturelauncher.notes.NoteStore
+import dev.neffly.gesturelauncher.search.CommandKind
 import dev.neffly.gesturelauncher.search.MapSearch
 import dev.neffly.gesturelauncher.search.WebSearch
 import dev.neffly.gesturelauncher.ui.PieMenuView
@@ -42,6 +43,8 @@ data class BackupData(
     val searchEngine: String = WebSearch.Engine.DEFAULT.name,
     /** A [MapSearch.App] name, exactly as [Prefs.mapsApp] stores it. */
     val mapsApp: String = MapSearch.App.DEFAULT.name,
+    /** [CommandKind] names of the commands turned off. */
+    val commandsOff: List<String> = emptyList(),
     /** Voice search's own vocabulary, as [Prefs.voiceWords] keeps it. */
     val voiceWords: List<String> = emptyList(),
     val voice: Boolean = true,
@@ -57,16 +60,6 @@ data class BackupData(
     /** The pie's apps as flattened component names, in ring order (see [PieStore]). */
     val pieApps: List<String> = emptyList(),
     val pieIconDp: Int = PieMenuView.DEFAULT_ICON_DP
-)
-
-/** Result of applying an imported [BackupData], for the user-facing summary dialog. */
-data class ImportResult(
-    val gesturesImported: Int,
-    val tagsImported: Int,
-    /** Labels of imported gestures whose target package isn't installed on this device — the
-     *  realistic "switched phones" case. These are still imported, not dropped, since the app may
-     *  be reinstalled later; the gesture list's existing warning badge keeps flagging them. */
-    val missingApps: List<String>
 )
 
 object BackupManager {
@@ -86,6 +79,7 @@ object BackupManager {
         searchOnLeft = Prefs.searchOnLeft(context),
         searchEngine = Prefs.searchEngine(context).name,
         mapsApp = Prefs.mapsApp(context).name,
+        commandsOff = (CommandKind.ALL - Prefs.commands(context)).map { it.name },
         voiceWords = Prefs.voiceWords(context),
         voice = Prefs.voiceEnabled(context),
         voiceOnAssist = Prefs.voiceOnAssist(context),
@@ -111,13 +105,23 @@ object BackupManager {
         json.decodeFromString<BackupData>(text)
     }
 
-    fun apply(context: Context, data: BackupData, replace: Boolean): ImportResult {
+    /**
+     * Applies an imported backup, and returns the labels of its gestures whose app isn't installed
+     * here — the realistic "switched phones" case. Those are still imported, not dropped, since
+     * the app may be installed later; the gesture list keeps flagging them until then.
+     *
+     * [replace] makes this launcher what the backup was: everything the user has made is swapped
+     * for the backup's, settings included. Without it the backup's items join the ones here, the
+     * backup's copy winning where both have the same one, and the settings are left alone.
+     */
+    fun apply(context: Context, data: BackupData, replace: Boolean): List<String> {
         if (replace) {
             GestureStore.replaceAll(context, data.gestures)
             AppTagStore.replaceAll(context, data.appTags)
             NoteStore.save(context, data.notes)
             Prefs.setVoiceWords(context, data.voiceWords)
             PieStore.replaceAll(context, data.pieApps)
+            applySettings(context, data)
         } else {
             // Upsert by id, not append: a gesture's id is its identity everywhere else (the home
             // screen looks mappings up by it, and update/remove key on it), so merging a backup
@@ -132,6 +136,19 @@ object BackupManager {
             PieStore.replaceAll(context, PieStore.all(context) + data.pieApps)
         }
         QuicklinkStore.import(context, data.quicklinks, replace)
+
+        return data.gestures.filter {
+            it.action == GestureAction.LAUNCH_APP &&
+                runCatching { context.packageManager.getApplicationInfo(it.packageName, 0) }.isFailure
+        }.map { it.label }
+    }
+
+    /**
+     * Theme and font size are written here but not *applied* here — this is the data layer, and
+     * making them visible means recreating activities. The importing screen does that once the
+     * user has read the summary; see SettingsHubActivity.applyImportedAppearance.
+     */
+    private fun applySettings(context: Context, data: BackupData) {
         Prefs.setLaunchStyle(context, LaunchStyle.fromName(data.launchStyle))
         Prefs.setPieIconDp(context, data.pieIconDp)
         Prefs.setMatchThreshold(context, data.matchThreshold)
@@ -143,23 +160,10 @@ object BackupManager {
         Prefs.setSearchOnLeft(context, data.searchOnLeft)
         Prefs.setSearchEngine(context, WebSearch.Engine.fromName(data.searchEngine))
         Prefs.setMapsApp(context, MapSearch.App.fromName(data.mapsApp))
+        Prefs.setCommands(context, CommandKind.entries.filterNotTo(HashSet()) { it.name in data.commandsOff })
         Prefs.setVoiceEnabled(context, data.voice)
         Prefs.setVoiceOnAssist(context, data.voiceOnAssist)
         Prefs.setWidgetsPage(context, data.widgetsPage)
         Prefs.setNotesPage(context, data.notesPage)
-        // Theme and font size are written here but not *applied* here — this is the data layer,
-        // and making them visible means recreating activities. The importing screen does that once
-        // the user has read the summary; see SettingsHubActivity.applyImport.
-
-        val missingApps = data.gestures.filter {
-            it.action == GestureAction.LAUNCH_APP &&
-                runCatching { context.packageManager.getApplicationInfo(it.packageName, 0) }.isFailure
-        }.map { it.label }
-
-        return ImportResult(
-            gesturesImported = data.gestures.size,
-            tagsImported = data.appTags.size,
-            missingApps = missingApps
-        )
     }
 }
