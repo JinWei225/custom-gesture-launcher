@@ -533,12 +533,25 @@ class SettingsHubActivity : SlidePanelActivity() {
             .setOnCancelListener { pendingImport = null }
             .show()
         fun choose(id: Int, replace: Boolean) = view.findViewById<View>(id).setOnClickListener {
-            pendingImport = null
             dialog.dismiss()
-            applyImport(data, replace)
+            chooseMissingApps(data, replace)
         }
         choose(R.id.importMerge, replace = false)
         choose(R.id.importReplace, replace = true)
+    }
+
+    /** Asks which gestures and pie apps to keep when their app isn't installed, if there are any.
+     *  [pendingImport] stays set until then, so a rotation starts the import's questions over. */
+    private fun chooseMissingApps(data: BackupData, replace: Boolean) {
+        lifecycleScope.launch {
+            val missing = withContext(Dispatchers.IO) { BackupManager.missingApps(applicationContext, data) }
+            if (missing.isEmpty()) return@launch applyImport(data, replace)
+            showMissingAppsDialog(
+                this@SettingsHubActivity, data, missing,
+                onImport = { applyImport(it, replace) },
+                onCancel = { pendingImport = null }
+            )
+        }
     }
 
     /** "12 gestures, 3 app aliases, 5 notes" — whatever the backup has any of. */
@@ -553,20 +566,20 @@ class SettingsHubActivity : SlidePanelActivity() {
         .joinToString(", ") { (name, count) -> resources.getQuantityString(name, count, count) }
         .ifEmpty { getString(R.string.import_only_settings) }
 
-    /** Applied off the main thread: a backup is several file writes and a package lookup per
-     *  gesture. */
+    /** Applied off the main thread: a backup is several file writes. */
     private fun applyImport(data: BackupData, replace: Boolean) {
+        pendingImport = null
         importedFromScale = Prefs.fontScale(this)
         lifecycleScope.launch {
-            val missingApps = withContext(Dispatchers.IO) { BackupManager.apply(applicationContext, data, replace) }
+            val pieOverflow = withContext(Dispatchers.IO) { BackupManager.apply(applicationContext, data, replace) }
             AppRepository.invalidate()
             refreshRows()
             showVoiceWords()
 
             var summary = getString(if (replace) R.string.import_replaced else R.string.import_merged)
-            if (missingApps.isNotEmpty()) {
+            if (pieOverflow > 0) {
                 summary += "\n\n" + resources.getQuantityString(
-                    R.plurals.import_missing_apps, missingApps.size, missingApps.joinToString("\n") { "• $it" }
+                    R.plurals.import_pie_overflow, pieOverflow, PieStore.MAX_APPS, pieOverflow
                 )
             }
             showImportResult(summary)

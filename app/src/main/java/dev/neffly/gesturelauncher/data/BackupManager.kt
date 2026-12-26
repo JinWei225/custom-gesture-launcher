@@ -3,6 +3,7 @@ package dev.neffly.gesturelauncher.data
 import android.content.Context
 import android.net.Uri
 import androidx.appcompat.app.AppCompatDelegate
+import dev.neffly.gesturelauncher.drawer.AppRepository
 import dev.neffly.gesturelauncher.notes.Note
 import dev.neffly.gesturelauncher.notes.NoteStore
 import dev.neffly.gesturelauncher.search.CommandKind
@@ -62,6 +63,11 @@ data class BackupData(
     val pieIconDp: Int = PieMenuView.DEFAULT_ICON_DP
 )
 
+/** The parts of a backup that point to apps not installed here. */
+class MissingApps(val gestures: List<GestureMapping>, val pieApps: List<String>) {
+    fun isEmpty() = gestures.isEmpty() && pieApps.isEmpty()
+}
+
 object BackupManager {
 
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; prettyPrint = true }
@@ -105,22 +111,32 @@ object BackupManager {
         json.decodeFromString<BackupData>(text)
     }
 
+    /** What in [data] has no app here, the realistic "switched phones" case. The user picks which
+     *  of it to import, since the app may be installed later. Scans the installed apps: call off
+     *  the main thread. */
+    fun missingApps(context: Context, data: BackupData) = MissingApps(
+        gestures = data.gestures.filter {
+            it.action == GestureAction.LAUNCH_APP &&
+                runCatching { context.packageManager.getApplicationInfo(it.packageName, 0) }.isFailure
+        },
+        pieApps = PieStore.entries(data.pieApps, AppRepository.load(context))
+            .filter { it.app == null }.map { it.component }
+    )
+
     /**
-     * Applies an imported backup, and returns the labels of its gestures whose app isn't installed
-     * here — the realistic "switched phones" case. Those are still imported, not dropped, since
-     * the app may be installed later; the gesture list keeps flagging them until then.
+     * Applies an imported backup, and returns how many pie apps didn't fit in the ring.
      *
      * [replace] makes this launcher what the backup was: everything the user has made is swapped
      * for the backup's, settings included. Without it the backup's items join the ones here, the
      * backup's copy winning where both have the same one, and the settings are left alone.
      */
-    fun apply(context: Context, data: BackupData, replace: Boolean): List<String> {
+    fun apply(context: Context, data: BackupData, replace: Boolean): Int {
+        val pieApps = ((if (replace) emptyList() else PieStore.all(context)) + data.pieApps).distinct()
         if (replace) {
             GestureStore.replaceAll(context, data.gestures)
             AppTagStore.replaceAll(context, data.appTags)
             NoteStore.save(context, data.notes)
             Prefs.setVoiceWords(context, data.voiceWords)
-            PieStore.replaceAll(context, data.pieApps)
             applySettings(context, data)
         } else {
             // Upsert by id, not append: a gesture's id is its identity everywhere else (the home
@@ -132,15 +148,12 @@ object BackupManager {
             AppTagStore.mergeAll(context, data.appTags)
             NoteStore.merge(context, data.notes)
             Prefs.setVoiceWords(context, Prefs.voiceWords(context) + data.voiceWords)
-            // Imported apps join the end of the ring (PieStore drops repeats and the overflow).
-            PieStore.replaceAll(context, PieStore.all(context) + data.pieApps)
         }
+        // Added apps join the end of the ring.
+        PieStore.replaceAll(context, pieApps)
         QuicklinkStore.import(context, data.quicklinks, replace)
 
-        return data.gestures.filter {
-            it.action == GestureAction.LAUNCH_APP &&
-                runCatching { context.packageManager.getApplicationInfo(it.packageName, 0) }.isFailure
-        }.map { it.label }
+        return (pieApps.size - PieStore.MAX_APPS).coerceAtLeast(0)
     }
 
     /**

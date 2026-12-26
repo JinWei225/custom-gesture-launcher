@@ -70,7 +70,8 @@ persistence, min SDK 26 (Android 8.0+).
   match, without launching anything).
 - **Backup/restore** your gestures, pie apps, app aliases, notes, quicklinks and settings to a
   single file. Importing either adds to what you have, leaving your settings alone, or replaces
-  everything. The imported font file itself can't travel in a JSON
+  everything. If the backup has gestures or pie apps for apps you don't have installed, you choose
+  which of them to import. The imported font file itself can't travel in a JSON
   backup, so the font has to be re-picked on a new device.
 - **Guided tours**: on first launch, pop-ups point at each control on the home screen and end on the
   screen where you make your first gesture. The floating search bar, the widgets page and the notes

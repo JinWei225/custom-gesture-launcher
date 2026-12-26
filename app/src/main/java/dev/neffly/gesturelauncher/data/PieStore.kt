@@ -24,20 +24,36 @@ object PieStore {
     fun replaceAll(context: Context, components: List<String>) =
         file.write(context, components.distinct().take(MAX_APPS))
 
+    /** One place on the pie: [app] is null while the app it points to isn't installed. */
+    data class Entry(val component: String, val app: AppInfo?)
+
     /**
-     * The installed apps behind [components], in order, each at most once. A component an app has
-     * since swapped for another launcher alias (seasonal icons do this) falls back to that
-     * package's entry — only when the package has just the one, since otherwise there is no
-     * telling which was meant. One whose app is gone is left out.
+     * What each of [components] points to in [apps], in order, each app at most once. A component
+     * an app has since swapped for another launcher alias (seasonal icons do this) falls back to
+     * that package's entry — only when the package has just the one, since otherwise there is no
+     * telling which was meant.
      */
-    fun resolve(components: List<String>, apps: List<AppInfo>): List<AppInfo> {
+    fun entries(components: List<String>, apps: List<AppInfo>): List<Entry> {
         val personal = apps.filter { it.user == Process.myUserHandle() }
         val byComponent = personal.associateBy { it.componentName.flattenToString() }
         val byPackage = personal.groupBy { it.packageName }
-        return components.mapNotNull { flat ->
-            byComponent[flat] ?: ComponentName.unflattenFromString(flat)?.let { comp ->
-                byPackage[comp.packageName]?.singleOrNull()
-            }
-        }.distinctBy { it.key }
+        return components.map { flat ->
+            val app = byComponent[flat] ?: byPackage[packageOf(flat)]?.singleOrNull()
+            Entry(app?.componentName?.flattenToString() ?: flat, app)
+        }.distinctBy { it.component }
     }
+
+    /** The installed apps behind [components]: the ring as the home screen can show it. */
+    fun resolve(components: List<String>, apps: List<AppInfo>): List<AppInfo> =
+        entries(components, apps).mapNotNull { it.app }
+
+    /** What to call a component whose app isn't here to ask: the name one of [gestures] knows the
+     *  app by, else its package name. */
+    fun nameOfMissing(component: String, gestures: List<GestureMapping>): String {
+        val pkg = packageOf(component) ?: return component
+        return gestures.firstOrNull { it.action == GestureAction.LAUNCH_APP && it.packageName == pkg }?.label ?: pkg
+    }
+
+    private fun packageOf(component: String): String? =
+        ComponentName.unflattenFromString(component)?.packageName
 }

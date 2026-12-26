@@ -40,6 +40,14 @@ class PieStoreTest {
     }
 
     @Test
+    fun `an app that isn't installed keeps its place but not in the ring`() {
+        val stored = listOf(flat(maps), "com.gone/com.gone.Main", flat(filesA))
+        val apps = listOf(maps, filesA)
+        assertEquals(stored, PieStore.entries(stored, apps).map { it.component })
+        assertEquals(listOf(maps, filesA), PieStore.resolve(stored, apps))
+    }
+
+    @Test
     fun `an app is never resolved twice`() {
         assertEquals(listOf(maps), PieStore.resolve(listOf("com.maps/com.maps.OldAlias", flat(maps)), listOf(maps)))
     }

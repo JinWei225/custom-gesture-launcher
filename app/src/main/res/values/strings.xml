@@ -104,7 +104,7 @@
     <string name="change_app">Change app</string>
     <string name="edit_url">Edit URL</string>
     <string name="gesture_deleted">Gesture deleted</string>
-    <string name="gesture_app_missing">App not installed</string>
+    <string name="app_missing">App not installed</string>
     <string name="undo">Undo</string>
 
     <string name="gesture_action_chooser_title">New gesture</string>
@@ -195,10 +195,15 @@
     <string name="import_result_title">Import complete</string>
     <string name="import_merged">The backup was added to what you had. Your settings haven\'t changed.</string>
     <string name="import_replaced">Your launcher now matches the backup.</string>
-    <plurals name="import_missing_apps">
-        <item quantity="one">This gesture won\'t work until its app is installed:\n%1$s</item>
-        <item quantity="other">These gestures won\'t work until their apps are installed:\n%1$s</item>
+    <plurals name="import_pie_overflow">
+        <item quantity="one">The pie holds up to %1$d apps, so %2$d was left out.</item>
+        <item quantity="other">The pie holds up to %1$d apps, so %2$d were left out.</item>
     </plurals>
+    <string name="missing_apps_title">Apps not installed</string>
+    <string name="missing_apps_message">These items in the backup are for apps you don\'t have. Tick the ones to import anyway. They start working once you install the app.</string>
+    <string name="missing_apps_gestures">Gestures</string>
+    <string name="missing_apps_import">Import</string>
+    <string name="missing_apps_none">Skip all</string>
     <string name="ok">OK</string>
 
     <string name="settings_hub_title">Settings</string>

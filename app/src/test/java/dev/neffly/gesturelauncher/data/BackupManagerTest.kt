@@ -51,6 +51,35 @@ class BackupManagerTest {
     }
 
     @Test
+    fun `gestures and pie apps without their app are found, others aren't`() {
+        fun gesture(id: String, pkg: String, action: GestureAction) =
+            GestureMapping(id, pkg, "$pkg/$pkg.Main", id, listOf(listOf(SPoint(0f, 0f))), listOf(listOf(1)), action)
+        val data = backup.copy(
+            gestures = listOf(
+                gesture("gone", "com.gone", GestureAction.LAUNCH_APP),
+                gesture("here", context.packageName, GestureAction.LAUNCH_APP),
+                gesture("drawer", "", GestureAction.OPEN_DRAWER)
+            ),
+            pieApps = listOf("com.gone/com.gone.Main")
+        )
+        val missing = BackupManager.missingApps(context, data)
+        assertEquals(listOf("gone"), missing.gestures.map { it.id })
+        assertEquals(data.pieApps, missing.pieApps)
+        assertEquals("gone", PieStore.nameOfMissing(data.pieApps.single(), data.gestures))
+        assertEquals("com.other", PieStore.nameOfMissing("com.other/.Main", data.gestures))
+    }
+
+    @Test
+    fun `pie apps beyond the ring's size are counted`() {
+        PieStore.replaceAll(context, List(10) { "mine$it/.Main" })
+        val added = backup.copy(pieApps = listOf("mine0/.Main") + List(5) { "theirs$it/.Main" })
+        assertEquals(3, BackupManager.apply(context, added, replace = false))
+        assertEquals(PieStore.MAX_APPS, PieStore.all(context).size)
+        assertEquals(0, BackupManager.apply(context, added, replace = true))
+        assertEquals(added.pieApps, PieStore.all(context))
+    }
+
+    @Test
     fun `a command that is off has no row in search`() {
         assertEquals(1, SearchEngine.commands(context, "alarm 7am", emptyList()).size)
         Prefs.setCommands(context, CommandKind.ALL - CommandKind.ALARM)

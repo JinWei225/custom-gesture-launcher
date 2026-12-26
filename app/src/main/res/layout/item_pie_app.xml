@@ -26,6 +26,16 @@
         android:maxLines="1"
         android:textAppearance="?attr/textAppearanceBodyLarge" />
 
+    <!-- Shown only when the app isn't installed. -->
+    <ImageView
+        android:id="@+id/warningIcon"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_marginStart="8dp"
+        android:contentDescription="@string/app_missing"
+        android:src="@drawable/ic_warning"
+        android:visibility="gone" />
+
     <ImageButton
         android:id="@+id/removeButton"
         android:layout_width="40dp"
