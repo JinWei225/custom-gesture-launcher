@@ -56,7 +56,7 @@ jobs:
         run: |
           for var in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
             if [ -z "${!var}" ]; then
-              echo "::error::Repository secret $var is not set — see README, 'Publishing a release'"
+              echo "::error::Repository secret $var is not set — see DEVELOPMENT.md, 'Publishing a release'"
               exit 1
             fi
           done
