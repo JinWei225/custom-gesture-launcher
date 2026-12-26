@@ -39,7 +39,6 @@ data class BackupData(
     /** The raw AppCompatDelegate.MODE_NIGHT_* constant, exactly as [Prefs.themeMode] stores it. */
     val themeMode: Int = AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM,
     val fontScale: Float = 1f,
-    val searchOnLeft: Boolean = false,
     /** A [WebSearch.Engine] name, exactly as [Prefs.searchEngine] stores it. */
     val searchEngine: String = WebSearch.Engine.DEFAULT.name,
     /** A [MapSearch.App] name, exactly as [Prefs.mapsApp] stores it. */
@@ -82,7 +81,6 @@ object BackupManager {
         hapticFeedback = Prefs.hapticFeedback(context),
         themeMode = Prefs.themeMode(context),
         fontScale = Prefs.fontScale(context),
-        searchOnLeft = Prefs.searchOnLeft(context),
         searchEngine = Prefs.searchEngine(context).name,
         mapsApp = Prefs.mapsApp(context).name,
         commandsOff = (CommandKind.ALL - Prefs.commands(context)).map { it.name },
@@ -170,7 +168,6 @@ object BackupManager {
         Prefs.setQuickSearchEnabled(context, data.quickSearch)
         Prefs.setThemeMode(context, data.themeMode)
         Prefs.setFontScale(context, data.fontScale)
-        Prefs.setSearchOnLeft(context, data.searchOnLeft)
         Prefs.setSearchEngine(context, WebSearch.Engine.fromName(data.searchEngine))
         Prefs.setMapsApp(context, MapSearch.App.fromName(data.mapsApp))
         Prefs.setCommands(context, CommandKind.entries.filterNotTo(HashSet()) { it.name in data.commandsOff })

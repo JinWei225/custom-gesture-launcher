@@ -22,7 +22,6 @@ import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.FrameLayout
-import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -91,18 +90,17 @@ import kotlinx.coroutines.withContext
  *
  * The middle page is home proper — a gesture canvas confined to its lower ~70%, with a
  * non-drawable clock + today's-events zone above. Left of it is the widgets page, right of it the
- * notes page, each of which the user can turn off. The dock is the search button in one corner and, beside it, a strip that turns the
- * pages when dragged and is push-to-talk when held ([DockStrip], [PushToTalk]); on the two side pages
- * a swipe anywhere turns them, and on the home page a horizontal swipe is a stroke, so the pager
- * takes no touch there. The dock is rendered independently of the recognizer.
+ * notes page, each of which the user can turn off. The dock is the blank strip under the
+ * canvas: on the home page a tap on it searches and a swipe up opens the app drawer, and on every
+ * page a sideways drag turns the pages and a hold is push-to-talk ([DockStrip], [PushToTalk]). On
+ * the two side pages a swipe anywhere turns them, and on the home page a horizontal swipe is a
+ * stroke, so the pager takes no touch there. The dock is rendered independently of the recognizer.
  */
 open class MainActivity : BaseActivity() {
 
     private lateinit var pager: ViewPager2
     private lateinit var sidePageBack: OnBackPressedCallback
-    private lateinit var dock: View
-    private lateinit var dockStrip: PageDotsView
-    private lateinit var searchButton: ImageButton
+    private lateinit var dock: PageDotsView
     /** Null while the user has that page turned off. */
     private var widgetPage: WidgetPage? = null
 
@@ -230,7 +228,7 @@ open class MainActivity : BaseActivity() {
 
         val inflater = LayoutInflater.from(this)
         pager = findViewById(R.id.homePager)
-        dock = findViewById(R.id.homeDock)
+        dock = findViewById(R.id.dockStrip)
         builtWithWidgets = Prefs.widgetsPage(this)
         builtWithNotes = Prefs.notesPage(this)
         val widgets = if (builtWithWidgets) inflater.inflate(R.layout.page_widgets, pager, false) else null
@@ -307,45 +305,39 @@ open class MainActivity : BaseActivity() {
             else requestCalendar.launch(Manifest.permission.READ_CALENDAR)
         }
 
-        // Tap searches, long-press browses. The compact floating window is the same one the power
+        dock.count = pages.size
+        dock.position = pageHome.toFloat()
+        pushToTalk = PushToTalk(this, voiceCaption)
+        // Tap searches, a swipe up browses. The compact floating window is the same one the power
         // button opens, so search behaves identically wherever it's reached from; the full drawer
-        // stays one long-press away for browsing A-Z and for the per-app actions (alias, uninstall,
+        // stays one swipe away for browsing A-Z and for the per-app actions (alias, uninstall,
         // shortcuts) that only live there. The drawer is also the guaranteed way in when the
         // overlay is switched off, which is why that case falls back to it rather than doing
-        // nothing — this button must never be a dead end.
-        searchButton = findViewById(R.id.searchButton)
-        searchButton.setOnClickListener {
-            GestureActionDispatcher.openSearch(this)
-        }
-        searchButton.setOnLongClickListener {
-            it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-            GestureActionDispatcher.openDrawer(this)
-            true
-        }
-        dockStrip = findViewById(R.id.dockStrip)
-        // A lone home page has nothing to tell apart, so no dots.
-        dockStrip.count = if (pages.size > 1) pages.size else 0
-        dockStrip.position = pageHome.toFloat()
-        pushToTalk = PushToTalk(this, voiceCaption)
+        // nothing — the dock must never be a dead end.
         DockStrip(
-            dockStrip, pager,
+            dock, pager,
             canHold = { Prefs.voiceEnabled(this) },
+            canOpen = { pager.currentItem == pageHome },
+            onTap = { GestureActionDispatcher.openSearch(this) },
+            onSwipeUp = { GestureActionDispatcher.openDrawer(this) },
             onHold = pushToTalk::press,
             onRelease = pushToTalk::lift
         )
-        placeSearch()
-        showDock(pager.currentItem, animate = false)
+        // The swipe up, for TalkBack, which has no swipes to spare.
+        ViewCompat.addAccessibilityAction(dock, getString(R.string.gesture_action_open_drawer)) { _, _ ->
+            GestureActionDispatcher.openDrawer(this)
+            true
+        }
         // Only for a new screen: a recreated one still holds the intent it was first opened with.
         // After the dock is set up, which the page change touches.
         if (savedInstanceState == null) pager.setCurrentItem(requestedPage(intent), false)
 
-        tappableWidgets = listOf(dateRow, clockTime, eventsContainer, searchButton)
+        tappableWidgets = listOf(dateRow, clockTime, eventsContainer)
 
         tour = HomeTour(
             this,
             canvasFrame = canvasFrame,
-            searchButton = searchButton,
-            dockStrip = dockStrip,
+            dockStrip = dock,
             clockPanel = home.findViewById(R.id.widgetPanel),
             showHomePage = { if (pager.currentItem != pageHome) pager.setCurrentItem(pageHome, false) },
         )
@@ -362,21 +354,6 @@ open class MainActivity : BaseActivity() {
     }
 
     /**
-     * Puts the search disc in the corner the setting names. The strip runs the whole dock
-     * underneath it, so its dots stay centred on the screen — over the home button — whichever
-     * corner the disc is in; the disc takes the touches that land on it, and the rest of the
-     * strip is the drag-and-hold area. Applied on every resume: the setting is changed on
-     * a screen over this one.
-     */
-    private fun placeSearch() {
-        val gravity = if (Prefs.searchOnLeft(this)) Gravity.START else Gravity.END
-        val params = searchButton.layoutParams as FrameLayout.LayoutParams
-        if (params.gravity == gravity) return
-        params.gravity = gravity
-        searchButton.layoutParams = params
-    }
-
-    /**
      * The pages, all kept alive: the widgets keep updating and the note box keeps its draft
      * while another page is in front. A swipe turns the pages anywhere but on the gesture canvas,
      * which keeps its strokes from the pager itself (see GestureCanvasView).
@@ -388,12 +365,11 @@ open class MainActivity : BaseActivity() {
         pager.setCurrentItem(pageHome, false)
         pager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
             override fun onPageScrolled(position: Int, positionOffset: Float, positionOffsetPixels: Int) {
-                dockStrip.position = position + positionOffset
+                dock.position = position + positionOffset
             }
 
             override fun onPageSelected(position: Int) {
                 sidePageBack.isEnabled = this@MainActivity is HomeActivity || position != pageHome
-                showDock(position, animate = true)
                 if (position != pageNotes) hideKeyboard()
             }
 
@@ -407,27 +383,6 @@ open class MainActivity : BaseActivity() {
                 }
             }
         })
-    }
-
-    /**
-     * The strip and its dots stay on every page — they are how the pages are told apart. The
-     * search disc belongs to the home page: on a side page it would only sit over the widgets
-     * and notes, so it fades out — and stops taking touches — there and comes back on return.
-     */
-    private fun showDock(page: Int, animate: Boolean) {
-        val home = page == pageHome
-        searchButton.animate().cancel()
-        if (!animate) {
-            searchButton.alpha = if (home) 1f else 0f
-            searchButton.visibility = if (home) View.VISIBLE else View.INVISIBLE
-            return
-        }
-        if (home) searchButton.visibility = View.VISIBLE
-        searchButton.animate()
-            .alpha(if (home) 1f else 0f)
-            .setDuration(DOCK_FADE_MS)
-            .withEndAction { if (!home) searchButton.visibility = View.INVISIBLE }
-            .start()
     }
 
     /** Asked of the window, not of the focused view: by the time a page change reports in, the
@@ -489,7 +444,7 @@ open class MainActivity : BaseActivity() {
      * moments before the frame the artifact would otherwise be visible in, and they are not the
      * same moment. onResume can land while the window is still focusless — coming back from the
      * quick-search overlay is the case that showed it — and feedback that settles in that gap
-     * outlives the clear there. Doing both is idempotent and costs a walk of four views.
+     * outlives the clear there. Doing both is idempotent and costs a walk of three views.
      */
     private fun clearFrozenTapFeedback() {
         for (view in tappableWidgets) {
@@ -562,7 +517,6 @@ open class MainActivity : BaseActivity() {
             return
         }
         clearFrozenTapFeedback()
-        placeSearch()
         applyLaunchStyle()
         refreshEvents()
         widgetPage?.refresh()
@@ -928,7 +882,6 @@ open class MainActivity : BaseActivity() {
                 Intent(context, MainActivity::class.java)
             }
 
-        private const val DOCK_FADE_MS = 180L
         /** Between the dock and the navigation bar (or the gesture strip). */
         private const val DOCK_GAP_DP = 24
         /** Between the note box and the keyboard, while the keyboard is up. */

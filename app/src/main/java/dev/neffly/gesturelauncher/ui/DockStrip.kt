@@ -9,26 +9,36 @@ import androidx.viewpager2.widget.ViewPager2
 import kotlin.math.abs
 
 /**
- * The blank part of the dock beside the search button. A drag there pulls the pages along with
- * the finger and lets go of them as a launcher does, and touching and holding it is push-to-talk:
- * [onHold] when the hold is recognised, [onRelease] when that finger comes up.
+ * The home screen's dock: the blank space under the gesture canvas. A tap on it is [onTap], a swipe
+ * up from it is [onSwipeUp], a sideways drag pulls the pages along with the finger and lets go of
+ * them as a launcher does, and touching and holding it is push-to-talk: [onHold] when the hold is
+ * recognised, [onRelease] when that finger comes up.
  *
  * The pages are moved through the pager's fake drag rather than by letting the pager take the
- * touch: the dock lies over the pager, not inside it, so the pager never sees these touches. (Lint
- * wants a performClick behind a touch listener; a single tap does nothing here, so there is no
- * click to perform.)
+ * touch: the dock lies over the pager, not inside it, so the pager never sees these touches.
+ *
+ * A tap goes through the strip's own click, which is also what TalkBack's double-tap and a
+ * keyboard reach. (Lint can't see that from the touch listener, hence the suppression.)
  */
 @SuppressLint("ClickableViewAccessibility")
 class DockStrip(
-    strip: View,
+    private val strip: View,
     private val pager: ViewPager2,
     /** Whether a hold means anything right now. When it doesn't, the strip takes no long press
      *  at all — no buzz for nothing, and the touch can still turn the page, which a long press
      *  would otherwise end. */
     private val canHold: () -> Boolean,
+    /** Whether a tap or a swipe up means anything on the page in front. */
+    private val canOpen: () -> Boolean,
+    private val onTap: () -> Unit,
+    private val onSwipeUp: () -> Unit,
     private val onHold: () -> Unit,
     private val onRelease: () -> Unit
 ) {
+
+    private val swipeUpPx = SWIPE_UP_DP * strip.resources.displayMetrics.density
+
+    private var downY = 0f
 
     private var dragging = false
 
@@ -43,14 +53,19 @@ class DockStrip(
     private val detector = GestureDetector(strip.context, object : GestureDetector.SimpleOnGestureListener() {
         override fun onDown(e: MotionEvent): Boolean {
             vertical = false
+            downY = e.y
+            return true
+        }
+
+        override fun onSingleTapUp(e: MotionEvent): Boolean {
+            if (canOpen()) strip.performClick()
             return true
         }
 
         override fun onScroll(e1: MotionEvent?, e2: MotionEvent, distanceX: Float, distanceY: Float): Boolean {
             if (vertical) return false
             // onScroll only starts past the touch slop, so a tap never nudges the pages. A touch
-            // that is heading up or down when it first moves isn't a page turn — it may well be
-            // a swipe up from the navigation bar that slipped into this window.
+            // that is heading up or down when it first moves isn't a page turn.
             if (!dragging) {
                 if (e1 != null && abs(e2.y - e1.y) > abs(e2.x - e1.x)) {
                     vertical = true
@@ -72,9 +87,15 @@ class DockStrip(
     })
 
     init {
+        strip.setOnClickListener { onTap() }
         strip.setOnTouchListener { _, event ->
             if (event.actionMasked == MotionEvent.ACTION_DOWN) detector.setIsLongpressEnabled(canHold())
             detector.onTouchEvent(event)
+            // Decided as the finger lifts, not on the way: the system takes a swipe up from the
+            // navigation bar away from this window with a cancel, and that one is its Home.
+            if (event.actionMasked == MotionEvent.ACTION_UP && vertical &&
+                downY - event.y >= swipeUpPx && canOpen()
+            ) onSwipeUp()
             if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) {
                 if (dragging) pager.endFakeDrag()
                 dragging = false
@@ -85,5 +106,10 @@ class DockStrip(
             }
             true
         }
+    }
+
+    private companion object {
+        /** How far up a swipe has to end from where it began, so a tap that slips isn't one. */
+        const val SWIPE_UP_DP = 32f
     }
 }

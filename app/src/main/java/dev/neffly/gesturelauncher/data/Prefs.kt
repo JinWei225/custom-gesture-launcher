@@ -32,7 +32,6 @@ object Prefs {
     private const val KEY_MAPS_APP = "maps_app"
     private const val KEY_COMMANDS_OFF = "commands_off"
     private const val KEY_QUICK_SEARCH = "quick_search_enabled"
-    private const val KEY_SEARCH_ON_LEFT = "search_on_left"
     private const val KEY_VOICE_WORDS = "voice_words"
     private const val KEY_VOICE = "voice_enabled"
     private const val KEY_VOICE_ON_ASSIST = "voice_on_assist"
@@ -193,15 +192,6 @@ object Prefs {
 
     fun setQuickSearchEnabled(context: Context, value: Boolean) {
         prefs(context).edit().putBoolean(KEY_QUICK_SEARCH, value).apply()
-    }
-
-    /** Which corner of the home screen's dock the search button sits in (default right). The
-     *  strip that turns the pages and is push-to-talk takes the rest of the dock. */
-    fun searchOnLeft(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_SEARCH_ON_LEFT, false)
-
-    fun setSearchOnLeft(context: Context, value: Boolean) {
-        prefs(context).edit().putBoolean(KEY_SEARCH_ON_LEFT, value).apply()
     }
 
     /** Whether the home screen has its widgets page, to the left of home (default ON). */

@@ -129,13 +129,6 @@
                 app:subtitle="@string/notes_page_subtitle"
                 app:switchable="true" />
 
-            <!-- Text is set in SettingsHubActivity.onResume: it names the chosen corner. -->
-            <dev.neffly.gesturelauncher.ui.SettingsRow
-                android:id="@+id/searchSideRow"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:title="@string/menu_search_side" />
-
             <!-- Text is set in SettingsHubActivity.onResume, not here: it reflects the
                  current selection rather than a fixed description. -->
             <dev.neffly.gesturelauncher.ui.SettingsRow
