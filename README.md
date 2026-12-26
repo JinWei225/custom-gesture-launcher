@@ -1,33 +1,41 @@
 # Gessearch Launcher
 
 A minimal, speed-focused Android home-screen replacement. The home screen is your system wallpaper
-plus a clock, date, battery and today's calendar over an invisible full-screen canvas: draw a
-single-stroke letter/shape and the mapped app launches instantly. The space below the
-canvas always opens search on a tap, or the full app drawer on a swipe up, as a guaranteed
-fallback. A widgets page sits to the left of home and a notes page to the
-right.
+plus a clock, date, battery and today's calendar over an invisible canvas: draw a letter or shape
+and the mapped app launches instantly, or switch to the pie and slide to an app in a ring that
+opens under your finger. The space below the canvas always opens search on a tap, or the full app
+drawer on a swipe up, as a guaranteed fallback. A widgets page sits to the left of home and a notes
+page to the right.
 
 Built from [`gesture-launcher-spec.md`](gesture-launcher-spec.md). Kotlin, classic Views/XML, JSON
 persistence, min SDK 26 (Android 8.0+).
 
 > **Status:** actively developed as a personal daily-driver project, shared in case it's useful to
-> others. Core functionality (gesture recognition, app drawer, unified search, backup/restore,
+> others. Core functionality (gesture recognition, the pie, app drawer, unified search, backup/restore,
 > work-profile support) is solid, but some areas are still being polished — see [Known limitations](#known-limitations)
 > below and the repo's issues for what's tracked.
 
 ## Features
 
-- **Draw-to-launch**: a Protractor-variant $1 unistroke recognizer matches single-stroke shapes
-  against your saved gestures — no on-screen icons required.
+- **Draw-to-launch**: a Protractor-variant $1 unistroke recognizer matches the shape you
+  draw against your saved gestures, with no on-screen icons required. Shapes that need the finger
+  lifted, like an X, work too.
 - Gestures can also **open the app drawer**, **open a URL**, **open the floating search**, or pull
   down **notifications** or **quick settings**, not just launch an app.
+- **Pie launch style**: prefer not to draw? Choose **Pie** under **Settings → Launching apps →
+  Launch style**. Touch the home screen and a ring of up to 12 apps you picked opens around your
+  finger; slide toward one and lift to open it, or lift in the middle to close the ring. You set
+  the order of the apps and the size of their icons.
 - A visible **halo trail** follows your finger while drawing, and haptic feedback (toggleable)
-  confirms a match.
-- **Unified search** over installed apps, ranked by one fuzzy matcher, plus command rows:
-  `event`, `timer`, `alarm`, `web` and `map` followed by a space create that thing in the app that
-  owns it. Enter opens the top result whatever kind it is. The `web` command searches on the
-  engine picked in settings (Google, Bing, DuckDuckGo, Brave Search or Ecosia). Any command you
-  don't need can be turned off under **Settings → Search → Commands**.
+  confirms a match or a pick from the pie.
+- **Unified search** over installed apps and your quicklinks, plus command rows: start with `event`,
+  `timer`, `alarm`, `web`, `map` or `ask` and a space, as in `timer 10 min pasta` or `event dinner
+  fri 7pm`, and the row hands it to the app that does it. Enter opens the top result whatever kind
+  it is. The `web` command searches on the engine picked in settings (Google, Bing, DuckDuckGo,
+  Brave Search or Ecosia). Any command you don't need can be turned off under **Settings → Search →
+  Commands**.
+- **Quicklinks**: save web addresses under **Settings → Search → Quicklinks** and open them from
+  search by name, or by a short alias such as `gh`.
 - **Maps**: `map` searches Google Maps, or Waze when it is installed and picked in settings.
   `map home` and `map work` start the route to the places saved in that app. By voice it opens
   straight away: "take me home" starts the route, "navigate to KLCC" opens the app's results.
@@ -40,25 +48,31 @@ persistence, min SDK 26 (Android 8.0+).
   tap it to copy. Zones can be named by city, country or abbreviation, straight from the
   platform's tz database — nothing is fetched.
 - **Three home pages**: a **widgets** page to the left of home and a **notes** page to the right
-  (quick notes you type and send, kept by day; touch and hold one to pin it to your
-  notifications). Either can be turned off in settings. Swipe
-  sideways along the space at the bottom of the home screen to move between them; its dots show where you are. With both pages off, a small arrow marks that space instead.
+  (quick notes you type and send, kept by day). Either can be turned off in settings. Swipe
+  sideways along the space at the bottom of the home screen to move between them; its dots show
+  where you are. With both pages off, a small arrow marks that space instead.
+- **Pinned notes**: touch and hold a note and choose **Pin to notifications** to keep it in the
+  notification shade. Tap it there to open your notes, or use its **Unpin** button when you're done.
 - **Clock, date and today's events** over the wallpaper: tap the time for your alarms, the date for
   your calendar, and the events line to let the launcher read today's calendar (optional).
 - **Floating search over any app**: the same search box, reachable from anywhere on the phone by
   holding the power button (it registers as a digital assistant) or from a home-screen gesture.
-  Buttons under the bar start an event, timer, alarm or web search in one tap.
+  Buttons under the bar start an event, timer, alarm, web search or question for an AI app in one
+  tap.
 - **Voice search**: hold the space at the bottom of the home screen and speak, or use
   the mic in the floating search. "Open Spotify" opens the app straight away; anything else
   ("set a timer for 10 minutes", "search for how tall is K2", "WhatsApp") lands in the search box
-  with its results ready to tap; speech that matches nothing becomes a web search. Holding the
+  with its results ready to tap; speech that matches nothing becomes a web search. A slightly
+  misheard app name still opens the right app when one is clearly closest. Holding the
   power button opens the floating search already listening. App names and aliases are what it
-  listens for, and **Voice words** in settings add names it keeps mishearing. Speech is turned
+  listens for, and **Settings → Voice → Voice words** adds names it keeps mishearing. Voice search,
+  and listening on the power button, can each be turned off there. Speech is turned
   into text by the phone's own speech recognition service.
 - **Swipe a result right** to open it in a floating window instead of full screen — apps, actions
   and web searches alike, on devices that support freeform windows.
-- Full **app drawer** with alphabet-index fast scroll, app aliases, and long-press
-  app-info/shortcuts/uninstall (the same menu opens from the floating search's results). Pull it
+- Full **app drawer** with alphabet-index fast scroll, and a long-press menu with
+  app info, an alias (a short name to find the app by), uninstall and the app's own shortcuts. The
+  same menu opens from the floating search's results. Pull the drawer
   down from the top to close it. It paints a complete list on its first frame from a disk snapshot,
   so it stays instant even after the OS hibernates the launcher.
 - **Frosted-glass UI**: translucent surfaces over a blurred backdrop, with an automatic fallback to
@@ -69,17 +83,17 @@ persistence, min SDK 26 (Android 8.0+).
 - Adjustable **recognition sensitivity** with a live test mode (draw a shape, see what it would
   match, without launching anything).
 - **Backup/restore** your gestures, pie apps, app aliases, notes, quicklinks and settings to a
-  single file. Importing either adds to what you have, leaving your settings alone, or replaces
-  everything. If the backup has gestures or pie apps for apps you don't have installed, you choose
-  which of them to import. The imported font file itself can't travel in a JSON
-  backup, so the font has to be re-picked on a new device.
+  single file. On import, **Add to what I have** keeps everything here, settings included, and
+  **Replace everything** swaps it all for the backup's. If the backup has gestures or pie apps for
+  apps you don't have installed, you choose which of them to import. Widgets and the imported font
+  file can't travel in the backup, so those have to be set up again on a new device.
 - **Guided tours**: on first launch, pop-ups point at each control on the home screen and end on the
-  screen where you make your first gesture. The floating search bar, the widgets page and the notes
-  page each explain themselves the first time you open them. All of them can be replayed from
-  settings.
-- Built-in safety nets: search and the app drawer are always a touch away regardless of gesture state, a
-  one-tap deep link to the Home-app picker, and a crash counter that drops into a **Safe Mode**
-  screen after repeated crashes so you're never locked out of your phone.
+  screen where you make your first gesture or fill your pie. The floating search bar, the widgets
+  page and the notes page each explain themselves the first time you open them. All of them can be
+  replayed from settings.
+- Built-in safety nets: search and the app drawer are always a touch away whatever the canvas is
+  doing, a one-tap deep link to the Home-app picker, and a crash counter that drops into a **Safe
+  Mode** screen after repeated crashes so you're never locked out of your phone.
 
 ## Download
 
@@ -109,25 +123,39 @@ when switching between the two.
 
 ## First use
 
-The first time the home screen opens, a short **tour** walks through it: drawing on the canvas,
-the space below it (search, the app list, pages and voice), the clock and calendar, the floating search,
-and finally a button that opens the screen where your first gesture is made. The floating search
-bar (its one-tap command buttons, the mic, and how to open results), the widgets page (adding,
-moving, resizing and removing widgets) and the notes page (sending notes, and copying, pinning, editing or
+The first time the home screen opens, a short **tour** walks through it: drawing on the canvas, the
+space below it (search, the app list, pages and voice), the clock and calendar, the floating search,
+and finally a button that opens the screen where your first gesture is made. The floating search bar
+(its one-tap command buttons, the mic, and how to open results), the widgets page (adding, moving,
+resizing and removing widgets) and the notes page (sending notes, and copying, pinning, editing or
 deleting one) each get a short tour of their own the first time you open them. Skip any of them
 whenever you like; **Settings → System → Show the tours again** replays them all.
 
 The launcher ships with **no gestures**. If you draw on the home screen before adding any, a
-pop-up offers to add one. To get there by hand: **swipe up** from the space at the bottom to open the
-app drawer → gear icon → **Launching apps** → **Gestures** → **+** → choose what the gesture should do → draw the shape
-3× → save. Then draw it anywhere on the home screen to trigger it. Tune matching strictness under
-**Adjust gesture sensitivity**.
+pop-up offers to add one. To get there by hand: **swipe up** from the space at the bottom to open
+the app drawer → gear icon → **Launching apps** → **Gestures** → **+** → choose what the gesture
+should do → draw the shape 3× → save. Then draw it on the home screen, anywhere above the space at
+the bottom, to trigger it. Tune matching strictness under **Launching apps** → **Adjust gesture
+sensitivity**.
 
-Settings is a short menu of pages: **Launching apps**, **Home screen** (the widgets and notes pages),
-**Search** (including the floating search window), **Voice**, **Appearance**, **Backup** and
-**System**. The floating search
-needs you to pick Gessearch Launcher as your digital assistant — it is off until you grant that
-deliberately. **Once it is on, a tap on the space at the bottom opens the floating bar instead of
+To use the pie instead, set **Launching apps** → **Launch style** to **Pie**, then choose its apps
+under **Pie apps**. Long-press one there and drag to reorder it. Your gestures are kept if you
+switch back.
+
+Settings is a short menu of pages:
+
+- **Launching apps**: gestures or pie, your gestures and their sensitivity, or your pie apps.
+- **Home screen**: the widgets and notes pages, and haptic feedback.
+- **Search**: commands, quicklinks, search engine, maps app (when Waze is installed), auto keyboard
+  and the floating search.
+- **Voice**: voice search, listening when opened as the assistant, and voice words.
+- **Appearance**: theme, font and font size.
+- **Backup**: export and import.
+- **System**: default launcher, keeping the launcher in memory, and replaying the tours.
+
+The floating search is off at first. Turn on **Search** → **Quick search overlay**, then tap **Quick
+search trigger** to make Gessearch Launcher your digital assistant, which is what lets the power
+button open it. **Once it is on, a tap on the space at the bottom opens the floating bar instead of
 the drawer, so swipe up from there for the app list and its gear icon** (typing `settings` in
 the bar also offers Launcher settings).
 
@@ -140,13 +168,16 @@ the bar also offers Launcher settings).
   their own rules on top of it — some apps report themselves resizable, reach freeform, and are
   then expanded to full screen anyway. Nothing public exposes that, so those cases aren't warned
   about.
-- No automated UI tests yet; unit tests cover the recognizer, search ranking and URL detection.
+- The pie holds personal-profile apps only; work apps open from search and the drawer.
+- Automated tests run without a device. They cover the recognizer, search and commands, voice
+  phrases, backups, notes, the pie and the settings pages; launching apps, the floating search and
+  blur still need checking on a real phone.
 
 ## Building from source
 
 1. **Open** this folder in Android Studio (File → Open). On first sync Studio will offer to
-   install **SDK Platform 34** and build-tools if missing — accept. The Gradle wrapper is committed,
-   so **Gradle 8.9** downloads itself on the first build.
+   install **SDK Platform 36** and build-tools if missing — accept. The Gradle wrapper is committed,
+   so **Gradle 8.14.5** downloads itself on the first build.
 2. Studio uses its **bundled JBR 21** to run Gradle (the system `java` on PATH may be too new for
    AGP — don't point Gradle at it if so). Verify under Settings → Build → Build Tools → Gradle →
    Gradle JDK.
@@ -184,11 +215,13 @@ A signed build locally works the same way: put the keystore's path and passwords
 
 ## Suggested test order (safety before gestures)
 
-1. Confirm the drawer + wallpaper + button work and you can set/unset the launcher as default.
-   On a fresh install the tour should start by itself; Skip ends it for good, and Settings → System → Show
-   the tours again brings it back, along with the search, widgets and notes tips.
+1. Confirm the wallpaper shows, the space at the bottom opens search on a tap and the drawer on a
+   swipe up, and you can set/unset the launcher as default. On a fresh install the tour should start
+   by itself; Skip ends it for good, and Settings → System → Show the tours again brings it back,
+   along with the search, widgets and notes tips.
 2. Add 2–3 gestures and confirm recognition; a sloppy/unknown stroke should do nothing (or show
-   the "not recognized" hint) rather than misfiring.
+   the "not recognized" hint) rather than misfiring. Then switch
+   to the pie and check the ring opens under your finger.
 3. To exercise Safe Mode, temporarily throw in `MainActivity.onCreate`, crash 3×, confirm the Safe
    Mode screen appears, then remove the test crash.
 4. Check both themes: the glass surfaces have to stay legible over a light *and* a dark wallpaper,
