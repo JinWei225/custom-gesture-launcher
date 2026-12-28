@@ -24,7 +24,7 @@ import org.robolectric.shadows.ShadowLooper
 import org.robolectric.util.ReflectionHelpers
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [34], qualifiers = "w411dp-h800dp")
 class LearnNameTest {
 
     private val context: Context = RuntimeEnvironment.getApplication()
@@ -46,9 +46,15 @@ class LearnNameTest {
         ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
         assertEquals("web opinion", window.findViewById<TextInputEditText>(R.id.searchInput).text.toString())
         val list = window.findViewById<RecyclerView>(R.id.resultList)
-        val rows = (0 until list.childCount).map(list::getChildAt)
-        val row = rows.first { r -> r.findViewById<TextView>(R.id.appLabel)?.text?.toString() == "Obtainium" }
-        row.performClick()
+        fun row() = (0 until list.childCount).map(list::getChildAt)
+            .find { it.findViewById<TextView>(R.id.appLabel)?.text?.toString() == "Obtainium" }
+        // The list works out what changed on another thread before it shows the new rows.
+        val deadline = System.currentTimeMillis() + 5_000
+        while (row() == null && System.currentTimeMillis() < deadline) {
+            Thread.sleep(10)
+            ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
+        }
+        row()!!.performClick()
 
         assertEquals(listOf(LearnedName("opinion", "pkg.obtainium")), LearnedNameStore.all(context))
         assertEquals(
