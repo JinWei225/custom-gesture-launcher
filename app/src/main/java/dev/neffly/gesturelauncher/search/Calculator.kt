@@ -32,7 +32,9 @@ import java.util.Locale
  * parsing; see [expandPercentages].
  *
  * **Input.** A sum counts whether it was typed on an English keyboard or a CJK one, which emits
- * fullwidth punctuation for the very characters arithmetic is made of; see [toAsciiMath].
+ * fullwidth punctuation for the very characters arithmetic is made of; see [toAsciiMath]. It also
+ * counts in words, which are easier to reach on a phone keyboard than symbols and are what a speech
+ * recognizer may write; see [wordsToOperators].
  *
  * Not included: unit and currency conversion, and date arithmetic. Both need reference data this
  * app doesn't have and shouldn't fetch on a keystroke, so they are absent rather than approximated.
@@ -51,7 +53,7 @@ object Calculator {
         if (trimmed.isEmpty() || trimmed.length > MAX_LENGTH) return null
         // Has to happen before the checks below, or none of them can see the arithmetic in a sum
         // typed on a CJK keyboard — see [toAsciiMath].
-        val math = toAsciiMath(trimmed)
+        val math = wordsToOperators(toAsciiMath(trimmed))
         // A bare number is not a calculation — "12" is far more likely to be someone looking for an
         // app — so something has to be done to it. '(' counts, for `sqrt(16)` and friends.
         if (OPERATORS.none { it in math }) return null
@@ -83,8 +85,8 @@ object Calculator {
      * block, fullwidth digits and the ideographic space included, and delegating to it rather than
      * writing a table means the mapping stays right for forms nobody here thought to list.
      *
-     * Four are added by hand because they have no compatibility decomposition: the multiplication
-     * and division signs, the true minus, and the ideographic full stop — which is what the decimal
+     * The rest are added by hand because they have no compatibility decomposition: the
+     * multiplication and division signs, the true minus, and the ideographic full stop — which is what the decimal
      * point key produces on that keyboard, so `3。5` has to read as `3.5`.
      *
      * None of this can turn an ordinary search into a false calculator row: a folded query still
@@ -96,6 +98,21 @@ object Calculator {
         Normalizer.normalize(SUPERSCRIPT.replace(query) { "^" + it.value.map(SUPERSCRIPT_DIGITS::indexOf).joinToString("") }, Normalizer.Form.NFKC)
             .map { CJK_OPERATORS[it] ?: it }
             .joinToString("")
+
+    /**
+     * `12 times 3` -> `12 * 3`, and likewise for the other operations.
+     *
+     * An `x` is a multiplication sign too: it is how a speech recognizer writes "multiply". One
+     * followed by "by" loses it, since "5 multiplied by 3" can be heard as "5 x by 3".
+     *
+     * A word at the very start is left alone, as there is nothing before it to operate on: read as
+     * a sign, it would turn a search for the app "Plus 500" into a sum. Anywhere else, the words
+     * around it still have to be arithmetic for [evaluate] to answer.
+     */
+    private fun wordsToOperators(expression: String): String {
+        val symbols = OPERATOR_WORDS.fold(expression) { s, (word, symbol) -> word.replace(s, symbol) }
+        return BY.replace(symbols, "")
+    }
 
     /**
      * `2^-1` -> `2^(-1)`. [CONFIG] makes `^` bind tighter than a leading minus, so that `-2^2` is
@@ -157,7 +174,24 @@ object Calculator {
     private val OPERATORS = charArrayOf('+', '-', '*', '/', '^', '%', '(')
 
     /** The arithmetic NFKC leaves alone — see [toAsciiMath]. */
-    private val CJK_OPERATORS = mapOf('×' to '*', '÷' to '/', '−' to '-', '。' to '.')
+    private val CJK_OPERATORS = mapOf('×' to '*', '✕' to '*', '✖' to '*', '÷' to '/', '−' to '-', '。' to '.')
+
+    /** See [wordsToOperators]. */
+    private val OPERATOR_WORDS = listOf(
+        operatorWord("plus|add") to "+",
+        operatorWord("minus|subtract") to "-",
+        // Not the x of a hexadecimal number, which the evaluator reads itself: 0x10.
+        operatorWord("""times|multiply|multiplied|(?<!^0)(?<![^\d.]0)x""") to "*",
+        operatorWord("divide|divided") to "/",
+        operatorWord("""to\s+the\s+power\s+of""") to "^",
+        operatorWord("squared") to "^2",
+        operatorWord("cubed") to "^3",
+        operatorWord("""percent|per\s+cent""") to "%"
+    )
+    private val BY = Regex("""(?<=[*/])\s*by(?!\p{L})""", RegexOption.IGNORE_CASE)
+
+    /** Any of [words] as a whole word, with something before it. Digits may touch it: `5x3`. */
+    private fun operatorWord(words: String) = Regex("""(?<=\P{L})(?:$words)(?!\p{L})""", RegexOption.IGNORE_CASE)
 
     private val SCIENTIFIC_ABOVE = BigDecimal("1E15")
     private val SCIENTIFIC_BELOW = BigDecimal("1E-10")
