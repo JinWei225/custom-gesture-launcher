@@ -230,6 +230,52 @@ class VoiceQueryTest {
     }
 
     @Test
+    fun `a name heard as everyday words launches the app it sounds like`() {
+        val names = listOf(
+            "Obtainium", "Komi Store", "Orion Store", "Aurora Store", "Play Store", "Bitwarden",
+            "Jellyfin", "Kodi", "Shizuku", "Symfonium", "Immich", "Threema", "Calculator", "Komoot"
+        ).map { app(it) }
+        fun opens(heard: String, name: String) = assertEquals(
+            heard, Resolution.Launch(names.single { it.label == name }), VoiceQuery.resolve(listOf("open $heard"), apps + names)
+        )
+        opens("up tanium", "Obtainium")
+        opens("call me store", "Komi Store")
+        opens("coma store", "Komi Store")
+        opens("o Ryan store", "Orion Store")
+        opens("bit warden", "Bitwarden")
+        opens("jelly finn", "Jellyfin")
+        opens("Cody", "Kodi")
+        opens("she zoo coo", "Shizuku")
+        opens("symphony um", "Symfonium")
+        opens("three ma", "Threema")
+    }
+
+    @Test
+    fun `ordinary speech that sounds like an app is still searched as heard`() {
+        val installed = apps + listOf(app("Calculator"), app("Komi Store"), app("Obtainium"), app("Claude"))
+        fun searches(said: String) =
+            assertEquals(Resolution.Search(said), VoiceQuery.resolve(listOf(said), installed))
+        searches("call me later")
+        searches("call me store")
+        searches("cloud")
+        assertEquals(Resolution.Search("web up tanium"), VoiceQuery.resolve(listOf("search for up tanium"), installed))
+    }
+
+    @Test
+    fun `a lower guess that is an app's whole name is searched when the best makes no sense`() {
+        val obtainium = app("Obtainium")
+        assertEquals(
+            Resolution.Search("Obtainium"),
+            VoiceQuery.resolve(listOf("up tanium", "up titanium", "Obtainium"), apps + obtainium)
+        )
+        // Only the start of a name is not enough to overrule what was heard.
+        assertEquals(
+            Resolution.Search("up tanium"),
+            VoiceQuery.resolve(listOf("up tanium", "obtain"), apps + obtainium)
+        )
+    }
+
+    @Test
     fun `an exact name in any open guess beats a close one in the best`() {
         val slacker = app("Slacker")
         val slack = app("Slack")

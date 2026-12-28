@@ -19,8 +19,8 @@ import dev.neffly.gesturelauncher.search.SearchScoring
  * "Open …" is the exception, because it says outright what to do: when the name is one installed
  * app, or clearly closest to one, it is launched straight away. The match is deliberately stricter
  * than the search bar's fuzzy one — launching without a look at the results is only right when the
- * name really is the app's, give or take a misheard letter — and a name that fits several apps equally (two apps both called "Authenticator") is searched,
- * so the user picks. "Ask Claude …" and "navigate to …" go straight to their app too — see
+ * name really is the app's, give or take what a recognizer mishears — and a name that fits several
+ * apps equally (two apps both called "Authenticator") is searched, so the user picks. "Ask Claude …" and "navigate to …" go straight to their app too — see
  * [resolve].
  *
  * Unmatched speech is still only searched here. Quick search, which can see whether the text found
@@ -49,7 +49,9 @@ object VoiceQuery {
      * "open …" hypotheses are looked at. The first to name an installed app launches it, or
      * searches for the name when it fits several. Failing that, the best guess launches the one app
      * whose name is close to it — see [closeApps]. A close name further down the list is a guess at
-     * a guess, and isn't acted on.
+     * a guess, and isn't acted on. Nor is a close name nobody asked to open: plenty of ordinary
+     * speech sounds a little like some app ("call me later", Calculator), so without "open" only a
+     * hypothesis that is an app's whole name replaces a best guess that makes no sense.
      *
      * Hypotheses containing one of the user's [words] are taken first. Those are the words the
      * user has said the recognizer gets wrong — "Ollama" heard as "Obama" — so when the
@@ -75,7 +77,9 @@ object VoiceQuery {
         }
         return request(best, apps, commands)
             ?: Resolution.Search(best.query).takeIf { matchingApps(apps, best.query).isNotEmpty() }
-            ?: spoken.drop(1).firstNotNullOfOrNull { if (it.open) openExactly(it.query, apps) else request(it, apps, commands) }
+            ?: spoken.drop(1).firstNotNullOfOrNull {
+                if (it.open) openExactly(it.query, apps) else request(it, apps, commands) ?: named(it.query, apps)
+            }
             ?: Resolution.Search(best.query)
     }
 
@@ -91,6 +95,9 @@ object VoiceQuery {
      */
     private fun openExactly(name: String, apps: List<AppInfo>): Resolution? =
         open(matchingApps(apps, name).filter { isNamed(it, name) }, name)
+
+    private fun named(name: String, apps: List<AppInfo>): Resolution? =
+        Resolution.Search(name).takeIf { apps.any { isNamed(it, name) } }
 
     private fun isNamed(app: AppInfo, name: String): Boolean =
         listOfNotNull(app.normalizedTag, app.normalizedLabel).any { tier(it, compact(name)) == 0 }
@@ -191,9 +198,9 @@ object VoiceQuery {
     }
 
     /**
-     * The apps whose name is nearly [name], or none: "ghostie" for Ghostty, "calender" for Google
-     * Calendar. Apps about as close as the closest are all returned, so that one is launched only
-     * when it is clearly the one meant.
+     * The apps whose name sounds nearly like [name], or none: "ghostie" for Ghostty, "up tanium"
+     * for Obtainium, "calender" for Google Calendar. Apps about as close as the closest are all
+     * returned, so that one is launched only when it is clearly the one meant.
      */
     internal fun closeApps(apps: List<AppInfo>, name: String): List<AppInfo> {
         val said = wordsOf(SearchScoring.normalize(name))
@@ -222,29 +229,7 @@ object VoiceQuery {
         val restA = a.drop(start)
         val restB = b.drop(start)
         val end = restA.asReversed().zip(restB.asReversed()).takeWhile { (x, y) -> x == y }.size
-        val x = sound(restA.dropLast(end).joinToString(""))
-        val y = sound(restB.dropLast(end).joinToString(""))
-        // One letter turns too many short names into another: Line, Lime.
-        if (minOf(x.length, y.length) < MIN_CLOSE_LENGTH) return 0.0
-        return 1 - editDistance(x, y).toDouble() / maxOf(x.length, y.length)
-    }
-
-    /** Spelled nearer to how it is said: a recognizer writes "KLIA Express" for KLIA Ekspres. */
-    private fun sound(word: String): String = word.replace("x", "ks").replace(DOUBLED, "$1")
-
-    /** Levenshtein: the letters to add, drop or change to turn [a] into [b]. */
-    private fun editDistance(a: String, b: String): Int {
-        var previous = IntArray(b.length + 1) { it }
-        for (i in a.indices) {
-            val row = IntArray(b.length + 1)
-            row[0] = i + 1
-            for (j in b.indices) {
-                val change = previous[j] + if (a[i] == b[j]) 0 else 1
-                row[j + 1] = minOf(change, previous[j + 1] + 1, row[j] + 1)
-            }
-            previous = row
-        }
-        return previous[b.length]
+        return SoundAlike.similarity(restA.dropLast(end), restB.dropLast(end))
     }
 
     private fun wordsOf(normalized: String): List<String> = normalized.split(NON_WORD).filter { it.isNotEmpty() }
@@ -253,11 +238,8 @@ object VoiceQuery {
 
     private val NON_WORD = Regex("""[^\p{L}\p{N}]+""")
 
-    private val DOUBLED = Regex("""(.)\1+""")
-
     private const val MIN_PREFIX = 3
-    private const val MIN_CLOSE_LENGTH = 5
-    private const val MIN_CLOSENESS = 0.7
+    private const val MIN_CLOSENESS = 0.75
     private const val CLOSENESS_MARGIN = 0.1
 
     /** "7 a.m." → "7 am": the dots would otherwise be left behind in an alarm's label. */
