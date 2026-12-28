@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import dev.neffly.gesturelauncher.R
+import dev.neffly.gesturelauncher.data.LearnedNameStore
 import dev.neffly.gesturelauncher.data.Prefs
 import dev.neffly.gesturelauncher.drawer.AppRepository
 import dev.neffly.gesturelauncher.search.Commands
@@ -34,11 +35,14 @@ class PushToTalk(private val activity: ComponentActivity, private val caption: T
         override fun onResult(candidates: List<String>) {
             hide()
             val apps = AppRepository.cachedOrPrime(activity)
-            when (val resolved = VoiceQuery.resolve(candidates, apps, Prefs.voiceWords(activity), Prefs.commands(activity))) {
+            val resolved = VoiceQuery.resolve(
+                candidates, apps, Prefs.voiceWords(activity), Prefs.commands(activity), LearnedNameStore.all(activity)
+            )
+            when (resolved) {
                 is VoiceQuery.Resolution.Launch -> AppRepository.launch(activity, resolved.app)
                 is VoiceQuery.Resolution.Perform -> Commands.open(activity, resolved.command)
                 is VoiceQuery.Resolution.Search -> {
-                    activity.startActivity(QuickSearchActivity.intent(activity, resolved.query))
+                    activity.startActivity(QuickSearchActivity.intent(activity, resolved))
                     activity.overrideNextTransition()
                 }
             }

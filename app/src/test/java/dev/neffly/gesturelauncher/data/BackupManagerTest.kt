@@ -51,6 +51,17 @@ class BackupManagerTest {
     }
 
     @Test
+    fun `learned names join the ones here, or replace them`() {
+        val here = listOf(LearnedName("opinion", "pkg.a"), LearnedName("octane", "pkg.a"))
+        val theirs = listOf(LearnedName("octane", "pkg.b"))
+        LearnedNameStore.replaceAll(context, here)
+        BackupManager.apply(context, backup.copy(learnedNames = theirs), replace = false)
+        assertEquals(listOf(here[0], theirs[0]), LearnedNameStore.all(context))
+        BackupManager.apply(context, backup.copy(learnedNames = theirs), replace = true)
+        assertEquals(theirs, LearnedNameStore.all(context))
+    }
+
+    @Test
     fun `gestures and pie apps without their app are found, others aren't`() {
         fun gesture(id: String, pkg: String, action: GestureAction) =
             GestureMapping(id, pkg, "$pkg/$pkg.Main", id, listOf(listOf(SPoint(0f, 0f))), listOf(listOf(1)), action)

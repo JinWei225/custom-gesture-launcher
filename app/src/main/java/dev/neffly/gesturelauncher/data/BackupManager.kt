@@ -47,6 +47,7 @@ data class BackupData(
     val commandsOff: List<String> = emptyList(),
     /** Voice search's own vocabulary, as [Prefs.voiceWords] keeps it. */
     val voiceWords: List<String> = emptyList(),
+    val learnedNames: List<LearnedName> = emptyList(),
     val voice: Boolean = true,
     val voiceOnAssist: Boolean = true,
     val widgetsPage: Boolean = true,
@@ -85,6 +86,7 @@ object BackupManager {
         mapsApp = Prefs.mapsApp(context).name,
         commandsOff = (CommandKind.ALL - Prefs.commands(context)).map { it.name },
         voiceWords = Prefs.voiceWords(context),
+        learnedNames = LearnedNameStore.all(context),
         voice = Prefs.voiceEnabled(context),
         voiceOnAssist = Prefs.voiceOnAssist(context),
         widgetsPage = Prefs.widgetsPage(context),
@@ -135,6 +137,7 @@ object BackupManager {
             AppTagStore.replaceAll(context, data.appTags)
             NoteStore.save(context, data.notes)
             Prefs.setVoiceWords(context, data.voiceWords)
+            LearnedNameStore.replaceAll(context, data.learnedNames)
             applySettings(context, data)
         } else {
             // Upsert by id, not append: a gesture's id is its identity everywhere else (the home
@@ -146,6 +149,7 @@ object BackupManager {
             AppTagStore.mergeAll(context, data.appTags)
             NoteStore.merge(context, data.notes)
             Prefs.setVoiceWords(context, Prefs.voiceWords(context) + data.voiceWords)
+            LearnedNameStore.add(context, data.learnedNames)
         }
         // Added apps join the end of the ring.
         PieStore.replaceAll(context, pieApps)

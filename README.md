@@ -91,6 +91,9 @@ Hold the space at the bottom of the home screen and speak, or tap the mic in the
 - **Anything else** goes into the search box with its results ready to tap, such as "set a timer for
   10 minutes". If nothing matches, it becomes a web search.
 - **Hands-free start**: holding the power button opens the floating search already listening.
+- **It learns from you**: if "open Obtainium" is heard as "open opinion" and finds nothing, pick
+  Obtainium from the results. From then on "open opinion" opens it. You can undo this under
+  **Settings → Voice → Learned names**.
 - **Names it keeps mishearing** can be added under **Settings → Voice → Voice words**.
 
 Voice search uses your phone's own speech recognition. You can turn it off under **Settings →

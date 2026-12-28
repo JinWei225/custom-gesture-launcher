@@ -34,6 +34,8 @@ import com.google.android.material.card.MaterialCardView
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import dev.neffly.gesturelauncher.R
+import dev.neffly.gesturelauncher.data.LearnedName
+import dev.neffly.gesturelauncher.data.LearnedNameStore
 import dev.neffly.gesturelauncher.data.Prefs
 import dev.neffly.gesturelauncher.drawer.AppInfo
 import dev.neffly.gesturelauncher.drawer.AppListAdapter
@@ -76,6 +78,9 @@ import kotlinx.coroutines.withContext
  * screen's push-to-talk opens this window with what it heard as the query — [EXTRA_QUERY], which
  * is only read when the window was opened through the app's own, unexported alias (see [intent]).
  * Opened by the power button, the window starts listening by itself.
+ *
+ * When "open …" finds no app, the ones that sound most like it are listed, and the app picked next
+ * is what those words open from then on (see [LearnedNameStore]).
  */
 class QuickSearchActivity : BaseActivity() {
 
@@ -116,6 +121,9 @@ class QuickSearchActivity : BaseActivity() {
             if (granted) startListening()
             else Toast.makeText(this, R.string.voice_permission_denied, Toast.LENGTH_SHORT).show()
         }
+
+    /** The name last asked for with "open" that fits no app, until one is picked — see [learn]. */
+    private var misheard: String? = null
 
     private var renderedQuery: String? = null
 
@@ -221,7 +229,7 @@ class QuickSearchActivity : BaseActivity() {
         })
         adapter = AppListAdapter(
             scope = lifecycleScope,
-            onClick = { app -> AppRepository.launch(this, app); finish() },
+            onClick = { app -> open(SearchResult.App(app)) },
             onLongClick = AppMenu(this, onLeave = ::finish)::show,
             onSettingsClick = { openSettings() },
             onCalculationClick = { calculation -> open(calculation) },
@@ -233,7 +241,11 @@ class QuickSearchActivity : BaseActivity() {
         // Same gesture as the drawer's list: swipe a result right to open it floating. This window
         // closes itself either way, so there is no extra teardown beyond finish().
         ItemTouchHelper(
-            SwipeToFloat(adapter) { result -> FloatingWindow.open(this, result); finish() }
+            SwipeToFloat(adapter) { result ->
+                if (result is SearchResult.App) learn(result.app)
+                FloatingWindow.open(this, result)
+                finish()
+            }
         ).attachToRecyclerView(resultList)
 
         search = SearchController(this) { query, results ->
@@ -309,8 +321,10 @@ class QuickSearchActivity : BaseActivity() {
     /** [EXTRA_QUERY], only from the app's own alias: this activity is exported for ACTION_ASSIST,
      *  and any app could otherwise open it over itself with words of its choosing in the field —
      *  past the quick-search switch, too, which a spoken query bypasses. */
-    private fun spokenQuery(intent: Intent): String? =
-        intent.getStringExtra(EXTRA_QUERY)?.takeIf { intent.component?.className == SPOKEN_ALIAS }
+    private fun spokenQuery(intent: Intent): VoiceQuery.Resolution.Search? =
+        intent.getStringExtra(EXTRA_QUERY)
+            ?.takeIf { intent.component?.className == SPOKEN_ALIAS }
+            ?.let { VoiceQuery.Resolution.Search(it, intent.getStringExtra(EXTRA_MISHEARD)) }
 
     private fun tourSteps(): List<Tour.Step> = buildList {
         val skip = Tour.Choice(R.string.tour_skip, Tour.Move.End)
@@ -386,9 +400,12 @@ class QuickSearchActivity : BaseActivity() {
      * to tap; typed text is left alone, since there a miss is usually a typo. With the web command
      * turned off it stays as it was heard.
      */
-    private fun showSpoken(query: String) {
+    private fun showSpoken(spoken: VoiceQuery.Resolution.Search) {
+        val query = spoken.query
+        misheard = spoken.misheard
         searchInput.setText(query)
         if (!hasResults && query.isNotBlank() && CommandKind.WEB in commands) searchInput.setText("web $query")
+        spoken.misheard?.let { search.suggest(VoiceQuery.suggestions(search.apps, it)) }
         searchInput.setSelection(searchInput.length())
     }
 
@@ -417,14 +434,18 @@ class QuickSearchActivity : BaseActivity() {
 
         override fun onResult(candidates: List<String>) {
             voiceIdle()
-            when (val resolved = VoiceQuery.resolve(candidates, search.apps, Prefs.voiceWords(this@QuickSearchActivity), commands)) {
+            val context = this@QuickSearchActivity
+            val resolved = VoiceQuery.resolve(
+                candidates, search.apps, Prefs.voiceWords(context), commands, LearnedNameStore.all(context)
+            )
+            when (resolved) {
                 is VoiceQuery.Resolution.Launch -> {
-                    AppRepository.launch(this@QuickSearchActivity, resolved.app)
+                    AppRepository.launch(context, resolved.app)
                     finish()
                 }
-                is VoiceQuery.Resolution.Search -> showSpoken(resolved.query)
+                is VoiceQuery.Resolution.Search -> showSpoken(resolved)
                 is VoiceQuery.Resolution.Perform -> {
-                    Commands.open(this@QuickSearchActivity, resolved.command)
+                    Commands.open(context, resolved.command)
                     finish()
                 }
             }
@@ -625,9 +646,17 @@ class QuickSearchActivity : BaseActivity() {
             if (resultList.isVisible || emptyLabel.isVisible) View.VISIBLE else View.GONE
     }
 
+    /** Has [misheard] open [app] from now on, and says so: the pick may have been for another reason. */
+    private fun learn(app: AppInfo) {
+        val heard = misheard ?: return
+        misheard = null
+        LearnedNameStore.add(this, listOf(LearnedName(heard, app.packageName)))
+        Toast.makeText(applicationContext, getString(R.string.learned_name_added, heard, app.label), Toast.LENGTH_LONG).show()
+    }
+
     private fun open(result: SearchResult) {
         when (result) {
-            is SearchResult.App -> AppRepository.launch(this, result.app)
+            is SearchResult.App -> { learn(result.app); AppRepository.launch(this, result.app) }
             is SearchResult.Settings -> { openSettings(); return }
             is SearchResult.Action -> Commands.open(this, result.command)
             is SearchResult.Link -> Links.open(this, result.link.url)
@@ -732,15 +761,19 @@ class QuickSearchActivity : BaseActivity() {
         /** Text to open the window with — what the home screen's push-to-talk heard. */
         private const val EXTRA_QUERY = "dev.neffly.gesturelauncher.extra.QUERY"
 
+        /** What [VoiceQuery.Resolution.Search.misheard] was for [EXTRA_QUERY]. */
+        private const val EXTRA_MISHEARD = "dev.neffly.gesturelauncher.extra.MISHEARD"
+
         /** The manifest's unexported alias of this activity, the only way in that carries a query. */
         private const val SPOKEN_ALIAS = "dev.neffly.gesturelauncher.search.QuickSearchSpoken"
 
-        /** Opens the floating search, with [query] already in the field when given. */
-        fun intent(context: Context, query: String? = null): Intent {
-            val intent = if (query == null) {
+        /** Opens the floating search, with [spoken] already in the field when given. */
+        fun intent(context: Context, spoken: VoiceQuery.Resolution.Search? = null): Intent {
+            val intent = if (spoken == null) {
                 Intent(context, QuickSearchActivity::class.java)
             } else {
-                Intent().setClassName(context, SPOKEN_ALIAS).putExtra(EXTRA_QUERY, query)
+                Intent().setClassName(context, SPOKEN_ALIAS)
+                    .putExtra(EXTRA_QUERY, spoken.query).putExtra(EXTRA_MISHEARD, spoken.misheard)
             }
             return intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }

@@ -26,4 +26,11 @@
         app:title="@string/voice_words"
         app:subtitleMaxLines="1" />
 
+    <dev.neffly.gesturelauncher.ui.SettingsRow
+        android:id="@+id/learnedNamesRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:title="@string/learned_names"
+        app:subtitleMaxLines="1" />
+
 </merge>

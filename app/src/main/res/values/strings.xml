@@ -187,10 +187,14 @@
         <item quantity="one">%1$d voice word</item>
         <item quantity="other">%1$d voice words</item>
     </plurals>
+    <plurals name="import_learned_names">
+        <item quantity="one">%1$d learned name</item>
+        <item quantity="other">%1$d learned names</item>
+    </plurals>
     <string name="import_merge">Add to what I have</string>
     <string name="import_merge_detail">Keeps everything here, including your settings. If an item is in both, the backup\'s version is used.</string>
     <string name="import_replace">Replace everything</string>
-    <string name="import_replace_detail">Deletes your current gestures, pie apps, aliases, notes, quicklinks and voice words, then uses the backup\'s, along with its settings. This can\'t be undone.</string>
+    <string name="import_replace_detail">Deletes your current gestures, pie apps, aliases, notes, quicklinks, voice words and learned names, then uses the backup\'s, along with its settings. This can\'t be undone.</string>
     <string name="import_result_title">Import complete</string>
     <string name="import_merged">The backup was added to what you had. Your settings haven\'t changed.</string>
     <string name="import_replaced">Your launcher now matches the backup.</string>
@@ -289,6 +293,12 @@
     <string name="voice_words_label">Words and names</string>
     <string name="voice_words_hint">e.g. Ollama</string>
     <string name="voice_words_cleared">Voice words cleared</string>
+    <string name="learned_names">Learned names</string>
+    <string name="learned_names_none">Picked up when you choose an app voice missed</string>
+    <string name="learned_names_forget">Untick names to forget</string>
+    <!-- What was heard, then the app it opens. -->
+    <string name="learned_name_row">“%1$s” opens %2$s</string>
+    <string name="learned_name_added">“Open %1$s” now opens %2$s</string>
     <string name="widgets_page">Widgets page</string>
     <string name="widgets_page_subtitle">Widgets, left of the home screen</string>
     <string name="notes_page">Notes page</string>

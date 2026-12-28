@@ -131,6 +131,7 @@ class BackupSettingsActivity : SettingsPageActivity(R.layout.settings_backup) {
         R.plurals.import_notes to data.notes.size,
         R.plurals.import_quicklinks to data.quicklinks.size,
         R.plurals.import_voice_words to data.voiceWords.size,
+        R.plurals.import_learned_names to data.learnedNames.size,
     ).filter { (_, count) -> count > 0 }
         .joinToString(", ") { (name, count) -> resources.getQuantityString(name, count, count) }
         .ifEmpty { getString(R.string.import_only_settings) }
