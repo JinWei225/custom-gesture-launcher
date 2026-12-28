@@ -14,7 +14,6 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.provider.AlarmClock
 import android.provider.CalendarContract
 import android.text.format.DateFormat
 import android.view.Gravity
@@ -55,6 +54,7 @@ import dev.neffly.gesturelauncher.data.toTemplates
 import dev.neffly.gesturelauncher.drawer.AppInfo
 import dev.neffly.gesturelauncher.drawer.AppRepository
 import dev.neffly.gesturelauncher.drawer.IconCache
+import dev.neffly.gesturelauncher.launch.ClockApp
 import dev.neffly.gesturelauncher.launch.UnrequestedHomeLaunch
 import dev.neffly.gesturelauncher.notes.NotesPage
 import dev.neffly.gesturelauncher.onboarding.Backdrop
@@ -834,19 +834,7 @@ open class MainActivity : BaseActivity() {
     }
 
     private fun openClock() {
-        // 1) Standard "show alarms" intent (works on most devices).
-        val showAlarms = Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (runCatching { startActivity(showAlarms); true }.getOrDefault(false)) return
-
-        // 2) Fallback: launch a known clock package directly (visible via the LAUNCHER query).
-        //    Covers OEMs (e.g. Xiaomi/HyperOS "com.android.deskclock") where the intent above is
-        //    blocked by package visibility.
-        for (pkg in CLOCK_PACKAGES) {
-            val launch = packageManager.getLaunchIntentForPackage(pkg)
-                ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            if (launch != null && runCatching { startActivity(launch); true }.getOrDefault(false)) return
-        }
-        Toast.makeText(this, R.string.no_clock_app, Toast.LENGTH_SHORT).show()
+        if (!ClockApp.open(this)) Toast.makeText(this, R.string.no_clock_app, Toast.LENGTH_SHORT).show()
     }
 
     private fun openCalendar() {
@@ -894,15 +882,5 @@ open class MainActivity : BaseActivity() {
         private const val EVENTS_TTL_MILLIS = 5 * 60_000L
         private const val CALENDAR_DEBOUNCE_MILLIS = 500L
         private const val RECOGNITION_HINT_MILLIS = 1200L
-
-        /** Known clock/alarm packages, tried in order when ACTION_SHOW_ALARMS can't be dispatched. */
-        private val CLOCK_PACKAGES = listOf(
-            "com.android.deskclock",        // AOSP / Xiaomi HyperOS
-            "com.google.android.deskclock", // Google Clock
-            "com.sec.android.app.clockpackage", // Samsung
-            "com.oneplus.deskclock",
-            "com.coloros.alarmclock",       // Oppo/Realme
-            "com.miui.clock"
-        )
     }
 }
