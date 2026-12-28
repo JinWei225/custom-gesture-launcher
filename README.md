@@ -72,7 +72,7 @@ Works on Android 8.0 and newer.
 
   `ask` works with Claude, Gemini, ChatGPT, Copilot, Perplexity, DeepSeek and Grok. Leave out the
   name to choose from the ones you have installed.
-- **Instant answers**: type a sum (`12*12`, `20% of 50`) or a time question (`time in tokyo`,
+- **Instant answers**: type a sum (`12*12`, `12 times 12`, `20% of 50`) or a time question (`time in tokyo`,
   `3pm est to tokyo`) and the answer appears at the top. Tap it to copy.
 - **Quicklinks**: save web addresses under **Settings → Search → Quicklinks** and open them from
   search by name, or by a short alias such as `gh`.

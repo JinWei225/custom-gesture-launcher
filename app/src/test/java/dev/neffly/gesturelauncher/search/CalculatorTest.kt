@@ -102,6 +102,65 @@ class CalculatorTest {
         assertEquals("30", calc("200 * 15%"))
     }
 
+    // --- operations in words ------------------------------------------------
+
+    @Test
+    fun `reads operations typed as words`() {
+        assertEquals("8", calc("5 plus 3"))
+        assertEquals("8", calc("5 add 3"))
+        assertEquals("2", calc("5 minus 3"))
+        assertEquals("2", calc("5 subtract 3"))
+        assertEquals("15", calc("5 Times 3"))
+        assertEquals("15", calc("5times3"))
+        assertEquals("15", calc("5 multiply 3"))
+        assertEquals("15", calc("5 multiply by 3"))
+        assertEquals("15", calc("5 multiplied by 3"))
+        assertEquals("2.5", calc("10 divide 4"))
+        assertEquals("2.5", calc("10 divided by 4"))
+        assertEquals("1,024", calc("2 to the power of 10"))
+        assertEquals("0.5", calc("2 to the power of minus 1"))
+        assertEquals("26", calc("5 squared plus 1"))
+        assertEquals("8", calc("2 cubed"))
+        assertEquals("11", calc("5 plus 3 times 2"))
+        assertEquals("-15", calc("5 times minus 3"))
+        assertEquals("8", calc("sqrt(16) times 2"))
+    }
+
+    @Test
+    fun `reads percent as a word`() {
+        assertEquals("10", calc("20 percent of 50"))
+        assertEquals("55", calc("50 plus 10 per cent"))
+    }
+
+    /** What a speech recognizer writes for "multiply". */
+    @Test
+    fun `reads an x between numbers as multiplication`() {
+        assertEquals("15", calc("5 x 3"))
+        assertEquals("15", calc("5 X 3"))
+        assertEquals("15", calc("5x3"))
+        assertEquals("15", calc("5 x by 3"))
+        assertEquals("15", calc("5 × by 3"))
+        assertEquals("15", calc("5 ✖ 3"))
+        assertEquals("0", calc("0 x 10"))
+        assertEquals("50", calc("10x5"))
+        assertEquals("5", calc("1.0x5"))
+    }
+
+    @Test
+    fun `leaves the x of a hexadecimal number alone`() {
+        assertEquals("17", calc("0x10 + 1"))
+        assertEquals("17", calc("1 + 0x10"))
+    }
+
+    @Test
+    fun `ignores names and searches containing operation words`() {
+        listOf(
+            "plus 500", "Plus500", "disney plus", "1 plus", "oneplus 13", "one plus 13", "minus 5", "times 100",
+            "new york times", "new york times 2024", "x", "x 5", "iphone x", "iphone x 2", "mac os x 10", "4x4 tyres",
+            "windows 10 x", "xbox 360", "add 5", "20 percent off", "google one plus 100", "divide 2", "3 times a day"
+        ).forEach { assertNull(it, calc(it)) }
+    }
+
     // --- CJK keyboard input -------------------------------------------------
 
     /** A pinyin keyboard in Chinese mode types `＊`, not `*`, which used to mean no calculator row
@@ -185,7 +244,6 @@ class CalculatorTest {
     fun `ignores words that merely look like arithmetic`() {
         assertNull(calc("e-mail"))
         assertNull(calc("3-in-1"))
-        assertNull(calc("2x2"))
         assertNull(calc("wi-fi 6"))
     }
 
