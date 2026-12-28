@@ -2,6 +2,7 @@ package dev.neffly.gesturelauncher.voice
 
 import android.content.ComponentName
 import android.os.Process
+import dev.neffly.gesturelauncher.data.LearnedName
 import dev.neffly.gesturelauncher.drawer.AppInfo
 import dev.neffly.gesturelauncher.search.Command
 import dev.neffly.gesturelauncher.search.CommandKind
@@ -163,13 +164,13 @@ class VoiceQueryTest {
     @Test
     fun `a letter or two is not the start of an app's name`() {
         val amazon = app("Amazon")
-        assertEquals(Resolution.Search("a"), VoiceQuery.resolve(listOf("open a"), apps + amazon))
+        assertEquals(Resolution.Search("a", "a"), VoiceQuery.resolve(listOf("open a"), apps + amazon))
         assertEquals(Resolution.Launch(amazon), VoiceQuery.resolve(listOf("open ama"), apps + amazon))
     }
 
     @Test
     fun `an unknown app is searched for instead`() {
-        assertEquals(Resolution.Search("Strava"), VoiceQuery.resolve(listOf("open Strava"), apps))
+        assertEquals(Resolution.Search("Strava", "strava"), VoiceQuery.resolve(listOf("open Strava"), apps))
     }
 
     @Test
@@ -251,6 +252,28 @@ class VoiceQueryTest {
     }
 
     @Test
+    fun `a learned name opens its app, but not over an app really called that`() {
+        val obtainium = app("Obtainium")
+        val learned = listOf(LearnedName("opinion", obtainium.packageName))
+        fun resolve(said: List<String>, installed: List<AppInfo>) =
+            VoiceQuery.resolve(said, installed, learned = learned)
+        assertEquals(Resolution.Launch(obtainium), resolve(listOf("Open Opinion."), apps + obtainium))
+        assertEquals(Resolution.Launch(obtainium), resolve(listOf("open onion", "open opinion"), apps + obtainium))
+        val opinion = app("Opinion")
+        assertEquals(Resolution.Launch(opinion), resolve(listOf("open opinion"), apps + obtainium + opinion))
+        // Uninstalled since, or not asked to be opened.
+        assertEquals(Resolution.Search("opinion", "opinion"), resolve(listOf("open opinion"), apps))
+        assertEquals(Resolution.Search("opinion"), resolve(listOf("opinion"), apps + obtainium))
+    }
+
+    @Test
+    fun `a misheard name offers the apps it sounds most like`() {
+        val installed = apps + listOf(app("Obtainium"), app("Rakuten Trade"), app("Spotify"))
+        assertEquals("Obtainium", VoiceQuery.suggestions(installed, "opinion").first().label)
+        assert(VoiceQuery.suggestions(installed, "octane").any { it.label == "Obtainium" })
+    }
+
+    @Test
     fun `ordinary speech that sounds like an app is still searched as heard`() {
         val installed = apps + listOf(app("Calculator"), app("Komi Store"), app("Obtainium"), app("Claude"))
         fun searches(said: String) =
@@ -288,7 +311,7 @@ class VoiceQueryTest {
     @Test
     fun `different apps are not close`() {
         fun search(name: String, vararg installed: String) = assertEquals(
-            Resolution.Search(name), VoiceQuery.resolve(listOf("open $name"), installed.map { app(it) })
+            Resolution.Search(name, name.lowercase()), VoiceQuery.resolve(listOf("open $name"), installed.map { app(it) })
         )
         search("Google Maps", "Google Meet", "Google Chat")
         search("Microsoft Word", "Microsoft Edge")
@@ -301,7 +324,7 @@ class VoiceQueryTest {
     @Test
     fun `a name about as close to two apps is searched`() {
         assertEquals(
-            Resolution.Search("authenticater"),
+            Resolution.Search("authenticater", "authenticater"),
             VoiceQuery.resolve(listOf("open authenticater"), withAuthenticators)
         )
     }
@@ -310,7 +333,7 @@ class VoiceQueryTest {
     fun `a close name in a lower guess is not launched`() {
         val stripe = app("Stripe")
         assertEquals(
-            Resolution.Search("Strava"),
+            Resolution.Search("Strava", "strava"),
             VoiceQuery.resolve(listOf("open Strava", "open stripes"), listOf(stripe))
         )
     }

@@ -27,13 +27,23 @@ class SearchController(
     var results: List<SearchResult> = emptyList()
         private set
 
+    /** Apps offered for this query whether or not it matches them — see [suggest]. */
+    private var suggested: List<AppInfo> = emptyList()
+
     fun onQueryChanged(newQuery: String) {
         query = newQuery
+        suggested = emptyList()
+        emit()
+    }
+
+    /** Lists [apps] along with the current query's own matches, until the query changes. */
+    fun suggest(apps: List<AppInfo>) {
+        suggested = apps
         emit()
     }
 
     /** Re-runs the current query, e.g. after [apps] changed or a settings toggle was flipped. */
-    fun refresh() = onQueryChanged(query)
+    fun refresh() = emit()
 
     private fun emit() {
         // A query that folds to nothing — a lone dead-key accent, a zero-width space — would
@@ -55,7 +65,9 @@ class SearchController(
         val links = SearchEngine.links(QuicklinkStore.all(context), query)
         val linksFirst = SearchEngine.isLinkAlias(links, query)
         if (linksFirst) results += links
-        results += SearchEngine.apps(apps, query)
+        val matches = SearchEngine.apps(apps, query)
+        results += matches
+        results += suggested.map { SearchResult.App(it) } - matches.toSet()
         if (!linksFirst) results += links
         SearchEngine.settings(query)?.let { results += it }
         this.results = results

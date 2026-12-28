@@ -1,5 +1,6 @@
 package dev.neffly.gesturelauncher.voice
 
+import dev.neffly.gesturelauncher.data.LearnedName
 import dev.neffly.gesturelauncher.drawer.AppInfo
 import dev.neffly.gesturelauncher.search.Assistants
 import dev.neffly.gesturelauncher.search.Command
@@ -33,7 +34,9 @@ object VoiceQuery {
 
     sealed interface Resolution {
         data class Launch(val app: AppInfo) : Resolution
-        data class Search(val query: String) : Resolution
+        /** [misheard] is the name after "open" when it fits no app, for the app the user then picks
+         *  to be learned by — see [dev.neffly.gesturelauncher.data.LearnedNameStore]. */
+        data class Search(val query: String, val misheard: String? = null) : Resolution
 
         /** A request that names what to do as plainly as "open" does — see [resolve]. */
         data class Perform(val command: Command) : Resolution
@@ -47,7 +50,7 @@ object VoiceQuery {
      *
      * A best guess of "open …" asks for an app whatever the name was heard as, so only the other
      * "open …" hypotheses are looked at. The first to name an installed app launches it, or
-     * searches for the name when it fits several. Failing that, the best guess launches the one app
+     * searches for the name when it fits several; a name [learned] for an app counts as naming it. Failing that, the best guess launches the one app
      * whose name is close to it — see [closeApps]. A close name further down the list is a guess at
      * a guess, and isn't acted on. Nor is a close name nobody asked to open: plenty of ordinary
      * speech sounds a little like some app ("call me later", Calculator), so without "open" only a
@@ -64,16 +67,19 @@ object VoiceQuery {
         candidates: List<String>,
         apps: List<AppInfo>,
         words: List<String> = emptyList(),
-        commands: Set<CommandKind> = CommandKind.ALL
+        commands: Set<CommandKind> = CommandKind.ALL,
+        learned: List<LearnedName> = emptyList()
     ): Resolution {
         val spoken = candidates
             .sortedByDescending { c -> words.any { c.contains(it, ignoreCase = true) } }
             .map { read(it, apps, commands) }
         val best = spoken.first()
         if (best.open) {
-            return spoken.filter { it.open }.firstNotNullOfOrNull { open(matchingApps(apps, it.query), it.query) }
-                ?: open(closeApps(apps, best.query), best.query)
-                ?: Resolution.Search(best.query)
+            return spoken.filter { it.open }.firstNotNullOfOrNull {
+                open(matchingApps(apps, it.query), it.query) ?: learnedApp(apps, it.query, learned)?.let(Resolution::Launch)
+            }
+                ?: closeApps(apps, best.query).singleOrNull()?.let(Resolution::Launch)
+                ?: Resolution.Search(best.query, misheard = plain(best.query).ifEmpty { null })
         }
         return request(best, apps, commands)
             ?: Resolution.Search(best.query).takeIf { matchingApps(apps, best.query).isNotEmpty() }
@@ -88,6 +94,20 @@ object VoiceQuery {
         1 -> Resolution.Launch(matches.single())
         else -> Resolution.Search(name)
     }
+
+    private fun learnedApp(apps: List<AppInfo>, name: String, learned: List<LearnedName>): AppInfo? =
+        learned.find { it.heard == plain(name) }?.let { known -> apps.find { it.packageName == known.packageName } }
+
+    /** [name] as [LearnedName] keeps it, so that case and punctuation don't matter. */
+    private fun plain(name: String): String = wordsOf(SearchScoring.normalize(name)).joinToString(" ")
+
+    /** The apps to offer for a [misheard] name: those it sounds most like, too loosely to launch one. */
+    fun suggestions(apps: List<AppInfo>, misheard: String): List<AppInfo> =
+        closenessTo(apps, misheard)
+            .filter { it.second >= MIN_SUGGESTED }
+            .sortedByDescending { it.second }
+            .take(MAX_SUGGESTED)
+            .map { it.first }
 
     /**
      * For an "open …" the best guess didn't hear: only a whole name will do. "open a" further down
@@ -203,15 +223,16 @@ object VoiceQuery {
      * returned, so that one is launched only when it is clearly the one meant.
      */
     internal fun closeApps(apps: List<AppInfo>, name: String): List<AppInfo> {
-        val said = wordsOf(SearchScoring.normalize(name))
-        val scored = apps.mapNotNull { app ->
-            listOfNotNull(app.normalizedTag, app.normalizedLabel)
-                .maxOf { closeness(said, wordsOf(it)) }
-                .takeIf { it >= MIN_CLOSENESS }
-                ?.let { app to it }
-        }
+        val scored = closenessTo(apps, name).filter { it.second >= MIN_CLOSENESS }
         val best = scored.maxOfOrNull { it.second } ?: return emptyList()
         return scored.filter { it.second > best - CLOSENESS_MARGIN }.map { it.first }
+    }
+
+    private fun closenessTo(apps: List<AppInfo>, name: String): List<Pair<AppInfo, Double>> {
+        val said = wordsOf(SearchScoring.normalize(name))
+        return apps.map { app ->
+            app to listOfNotNull(app.normalizedTag, app.normalizedLabel).maxOf { closeness(said, wordsOf(it)) }
+        }
     }
 
     /** How alike [said] is to the most similar run of words in [name], from 0 to 1. */
@@ -241,6 +262,8 @@ object VoiceQuery {
     private const val MIN_PREFIX = 3
     private const val MIN_CLOSENESS = 0.75
     private const val CLOSENESS_MARGIN = 0.1
+    private const val MIN_SUGGESTED = 0.5
+    private const val MAX_SUGGESTED = 3
 
     /** "7 a.m." → "7 am": the dots would otherwise be left behind in an alarm's label. */
     private val SPOKEN_MERIDIEM = Regex("""\b([ap])\.m\.?""", RegexOption.IGNORE_CASE)
